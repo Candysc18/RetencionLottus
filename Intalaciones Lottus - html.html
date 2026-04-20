@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estado de Instalaciones LOTTUS</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --c1: #D32F2F; --c2: #E65100; --c3: #2E7D32; --c4: #1565C0;
+  --bg: #F7F8FC; --surface: #FFFFFF; --surface2: #EEF0F7;
+  --border: #DDE1EF; --text: #171A2D; --muted: #6B7280; --accent: #4338CA;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+/* ── SCREENS ── */
+.screen { display:none; min-height:100vh; }
+.screen.active { display:flex; }
+
+/* ── ROLE SCREEN ── */
+#screen-role {
+  flex-direction:column; align-items:center; justify-content:center;
+  padding:2rem; background:linear-gradient(135deg,#F7F8FC 0%,#EEF0F7 100%);
+}
+.role-logo { font-family:'Playfair Display',serif; font-size:2.8rem; text-align:center; margin-bottom:0.3rem; }
+.role-logo em { color:var(--accent); font-style:normal; }
+.role-tagline { color:var(--muted); font-size:0.9rem; margin-bottom:3rem; text-align:center; }
+.role-cards { display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; width:100%; max-width:480px; }
+.role-card {
+  background:var(--surface); border:2px solid var(--border); border-radius:18px;
+  padding:2rem 1.5rem; cursor:pointer; transition:all .22s; text-align:center;
+  display:flex; flex-direction:column; align-items:center; gap:0.8rem;
+}
+.role-card:hover { border-color:var(--accent); transform:translateY(-3px); box-shadow:0 10px 32px rgba(67,56,202,.12); }
+.role-card-icon { font-size:2.4rem; }
+.role-card-name { font-family:'Playfair Display',serif; font-size:1.25rem; }
+.role-card-desc { font-size:0.73rem; color:var(--muted); line-height:1.45; }
+
+/* ── PASSWORD SCREEN ── */
+#screen-pwd {
+  flex-direction:column; align-items:center; justify-content:center;
+  padding:2rem; background:linear-gradient(135deg,#F7F8FC 0%,#EEF0F7 100%);
+}
+.pwd-box { background:var(--surface); border-radius:20px; padding:2.4rem; width:100%; max-width:340px; box-shadow:0 4px 32px rgba(0,0,0,.07); }
+.pwd-title { font-family:'Playfair Display',serif; font-size:1.6rem; margin-bottom:0.3rem; }
+.pwd-sub { color:var(--muted); font-size:0.8rem; margin-bottom:1.6rem; }
+.pwd-input {
+  width:100%; padding:.7rem 1rem; border:1.5px solid var(--border); border-radius:10px;
+  font-family:'Plus Jakarta Sans',sans-serif; font-size:.9rem; background:var(--surface2);
+  color:var(--text); outline:none; margin-bottom:.5rem; transition:border-color .2s;
+}
+.pwd-input:focus { border-color:var(--accent); }
+.pwd-input.err { border-color:var(--c1); }
+.pwd-err { color:var(--c1); font-size:.75rem; min-height:1rem; margin-bottom:.7rem; }
+.btn-primary {
+  width:100%; padding:.7rem; background:var(--accent); color:#fff;
+  border:none; border-radius:10px; font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:.88rem; font-weight:700; cursor:pointer; transition:opacity .2s; margin-bottom:.5rem;
+}
+.btn-primary:hover { opacity:.87; }
+.btn-ghost {
+  width:100%; padding:.6rem; background:transparent; border:1px solid var(--border);
+  border-radius:10px; font-family:'Plus Jakarta Sans',sans-serif; font-size:.82rem;
+  color:var(--muted); cursor:pointer; transition:all .2s;
+}
+.btn-ghost:hover { background:var(--surface2); }
+
+/* ── ADMIN UPLOAD SCREEN ── */
+#screen-upload {
+  flex-direction:column; align-items:center; justify-content:center;
+  padding:2rem; background:var(--bg);
+}
+.upload-logo { font-family:'Playfair Display',serif; font-size:2rem; margin-bottom:.3rem; text-align:center; }
+.upload-logo em { color:var(--accent); font-style:normal; }
+.drop-zone {
+  width:100%; max-width:460px; border:2px dashed var(--border); border-radius:18px;
+  padding:2.5rem 2rem; text-align:center; cursor:pointer; transition:all .25s;
+  background:var(--surface); position:relative; margin-top:1.5rem;
+}
+.drop-zone:hover, .drop-zone.over { border-color:var(--accent); background:rgba(67,56,202,.03); }
+.drop-zone input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.drop-icon { font-size:2.8rem; margin-bottom:.6rem; }
+.drop-title { font-size:1rem; font-weight:600; margin-bottom:.3rem; }
+.drop-sub { color:var(--muted); font-size:.82rem; }
+.loading-strip { width:100%; max-width:460px; height:4px; background:var(--surface2); border-radius:2px; margin-top:1rem; overflow:hidden; display:none; }
+.loading-strip-inner { height:100%; background:var(--accent); animation:strip 1.4s ease-in-out infinite; }
+@keyframes strip { 0%{transform:translateX(-100%)} 100%{transform:translateX(400%)} }
+
+/* ── DASHBOARD ── */
+#screen-dash { flex-direction:column; }
+.dash-header {
+  background:var(--surface); border-bottom:1px solid var(--border);
+  padding:.85rem 1.5rem; display:flex; align-items:center;
+  justify-content:space-between; flex-wrap:wrap; gap:.7rem;
+  position:sticky; top:0; z-index:100;
+}
+.dash-logo { font-family:'Playfair Display',serif; font-size:1.2rem; }
+.dash-logo em { color:var(--accent); font-style:normal; }
+.dash-meta { font-size:.75rem; color:var(--muted); }
+.hdr-actions { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+.btn-sm {
+  padding:.38rem .85rem; border-radius:8px; font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:.75rem; font-weight:600; cursor:pointer; border:1px solid var(--border);
+  background:var(--surface2); color:var(--text); transition:all .2s;
+}
+.btn-sm:hover { background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn-sm.accent { background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn-sm.accent:hover { opacity:.85; }
+.role-chip {
+  padding:.25rem .7rem; border-radius:20px; font-size:.7rem; font-weight:700;
+  background:rgba(67,56,202,.1); color:var(--accent); border:1px solid rgba(67,56,202,.2);
+}
+
+.dash-filters {
+  background:var(--surface); border-bottom:1px solid var(--border);
+  padding:.7rem 1.5rem; display:flex; gap:.6rem; flex-wrap:wrap; align-items:center;
+}
+.flt-label { font-size:.72rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+.flt-select {
+  padding:.38rem .75rem; border:1px solid var(--border); border-radius:8px;
+  background:var(--surface2); color:var(--text); font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:.8rem; cursor:pointer; outline:none;
+}
+.flt-select:focus { border-color:var(--accent); }
+.date-wrap { display:flex; align-items:center; gap:.4rem; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:.3rem .6rem; }
+.date-wrap input[type=date] { background:transparent; border:none; font-family:'Plus Jakarta Sans',sans-serif; font-size:.78rem; color:var(--text); outline:none; cursor:pointer; width:118px; }
+.btn-x { background:none; border:none; color:var(--muted); cursor:pointer; font-size:.75rem; padding:0 .15rem; }
+.btn-x:hover { color:var(--c1); }
+
+.dash-main { padding:1.2rem 1.5rem; }
+
+/* KPIs */
+.kpi-row { display:grid; grid-template-columns:repeat(5,1fr); gap:.9rem; margin-bottom:1.1rem; }
+.kpi { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:.95rem 1rem; position:relative; overflow:hidden; }
+.kpi::before { content:''; position:absolute; top:0;left:0;right:0; height:3px; }
+.kpi.tot::before { background:var(--accent); }
+.kpi.k1::before  { background:var(--c1); }
+.kpi.k2::before  { background:var(--c2); }
+.kpi.k3::before  { background:var(--c3); }
+.kpi.k4::before  { background:var(--c4); }
+.kpi-num { font-family:'Playfair Display',serif; font-size:2rem; line-height:1; margin-bottom:.2rem; }
+.kpi.k1 .kpi-num { color:var(--c1); } .kpi.k2 .kpi-num { color:var(--c2); }
+.kpi.k3 .kpi-num { color:var(--c3); } .kpi.k4 .kpi-num { color:var(--c4); }
+.kpi.tot .kpi-num { color:var(--text); }
+.kpi-lbl { font-size:.7rem; color:var(--muted); font-weight:500; }
+
+/* Grid helpers */
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.1rem; }
+.card-title { font-size:.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; margin-bottom:.9rem; }
+.chart-box { position:relative; height:240px; }
+
+/* Marca KPIs */
+.marca-bar-row { display:flex; align-items:center; gap:.7rem; margin-bottom:.55rem; }
+.marca-bar-name { font-weight:700; font-size:.8rem; min-width:44px; }
+.bar-track { flex:1; height:9px; background:var(--surface2); border-radius:5px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:5px; transition:width .5s; }
+.marca-bar-score { font-size:.8rem; font-weight:700; min-width:30px; }
+.marca-bar-lbl { font-size:.7rem; color:var(--muted); min-width:56px; }
+
+/* Full width card */
+.fcard { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.1rem; margin-bottom:1rem; }
+
+/* Heatmap */
+.hmwrap { overflow-x:auto; }
+.hm { border-collapse:collapse; width:100%; font-size:.73rem; }
+.hm th { background:var(--surface2); padding:.45rem .6rem; text-align:left; color:var(--muted); font-weight:600; white-space:nowrap; border-bottom:1px solid var(--border); }
+.hm td { padding:.38rem .6rem; border-bottom:1px solid rgba(200,205,220,.4); white-space:nowrap; }
+.hm tr:hover td { background:rgba(67,56,202,.03); }
+
+/* Badges */
+.badge { display:inline-flex; align-items:center; padding:.12rem .45rem; border-radius:5px; font-size:.7rem; font-weight:600; }
+.b1 { background:rgba(211,47,47,.12); color:var(--c1); }
+.b2 { background:rgba(230,81,0,.12); color:var(--c2); }
+.b3 { background:rgba(46,125,50,.12); color:var(--c3); }
+.b4 { background:rgba(21,101,192,.12); color:var(--c4); }
+
+/* Tabs */
+.tab-row { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:.9rem; }
+.tab { background:var(--surface2); border:1px solid var(--border); color:var(--muted); padding:.3rem .75rem; border-radius:7px; cursor:pointer; font-size:.75rem; font-family:'Plus Jakarta Sans',sans-serif; transition:all .18s; }
+.tab.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+/* Focos */
+.fr-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:.9rem; }
+.fr-card { background:var(--surface2); border:1px solid var(--border); border-radius:11px; padding:.9rem; position:relative; overflow:hidden; }
+.fr-card::after { content:''; position:absolute; bottom:0;left:0;right:0; height:3px; background:var(--c1); }
+.fr-brand { font-family:'Playfair Display',serif; font-size:1.1rem; margin-bottom:.5rem; }
+.fr-stat { display:flex; justify-content:space-between; font-size:.75rem; padding:.2rem 0; border-bottom:1px solid var(--border); }
+.fr-stat:last-child { border-bottom:none; }
+.fr-val { font-weight:700; color:var(--c1); }
+.fr-bar-row { display:flex; align-items:center; gap:.6rem; padding:.35rem 0; border-bottom:1px solid rgba(200,205,220,.4); font-size:.75rem; }
+.fr-bar-row:last-child { border-bottom:none; }
+.fr-blbl { min-width:110px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fr-btrack { flex:1; height:6px; background:var(--surface); border-radius:3px; overflow:hidden; }
+.fr-bfill { height:100%; background:var(--c1); border-radius:3px; }
+.fr-bnum { font-weight:700; color:var(--c1); min-width:22px; text-align:right; }
+.fr-area-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:.9rem; }
+.fr-acard { background:var(--surface2); border:1px solid var(--border); border-radius:11px; padding:.85rem .95rem; }
+.fr-ahdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:.6rem; }
+.fr-aname { font-weight:700; font-size:.82rem; }
+.fr-pill { background:rgba(211,47,47,.12); color:var(--c1); border-radius:20px; padding:.1rem .5rem; font-size:.7rem; font-weight:700; }
+.fr-irow { display:flex; gap:.4rem; padding:.28rem 0; border-bottom:1px solid rgba(200,205,220,.35); font-size:.72rem; }
+.fr-irow:last-child { border-bottom:none; }
+.fr-itag { background:var(--surface); border:1px solid var(--border); border-radius:5px; padding:.07rem .32rem; font-size:.65rem; color:var(--muted); white-space:nowrap; flex-shrink:0; }
+.fr-mini { background:rgba(211,47,47,.08); border:1px solid rgba(211,47,47,.2); border-radius:9px; padding:.6rem .9rem; min-width:90px; }
+.fr-mini-n { font-family:'Playfair Display',serif; font-size:1.6rem; color:var(--c1); line-height:1; }
+.fr-mini-l { font-size:.67rem; color:var(--muted); }
+
+/* Comparador */
+.comp-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+.comp-panel { border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+.comp-hdr { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; padding:.65rem .9rem; background:var(--surface2); border-bottom:1px solid var(--border); }
+.comp-lbl { font-weight:700; font-size:.78rem; display:flex; align-items:center; gap:.4rem; }
+.comp-cnt { background:var(--accent); color:#fff; border-radius:20px; padding:.08rem .45rem; font-size:.65rem; font-weight:700; }
+.delta-badge { display:inline-flex; align-items:center; gap:.2rem; padding:.12rem .4rem; border-radius:5px; font-size:.68rem; font-weight:700; white-space:nowrap; }
+.du { background:rgba(46,125,50,.12); color:var(--c3); }
+.dd { background:rgba(211,47,47,.12); color:var(--c1); }
+.ds { background:rgba(107,114,128,.1); color:var(--muted); }
+
+/* Admin panel — full page */
+#admin-drawer {
+  position:fixed; top:0;left:0;right:0;bottom:0;
+  background:var(--bg); z-index:500;
+  transform:translateY(100%); transition:transform .3s ease;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+#admin-drawer.open { transform:translateY(0); }
+.dr-hdr { padding:.85rem 2rem; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--surface); }
+.dr-title { font-family:'Playfair Display',serif; font-size:1.1rem; }
+.dr-close { background:none; border:none; cursor:pointer; color:var(--muted); font-size:1.1rem; transition:color .2s; }
+.dr-close:hover { color:var(--c1); }
+.dr-tabs { display:flex; background:var(--surface); border-bottom:1px solid var(--border); padding:0 2rem; }
+.dr-tab { padding:.85rem 1.4rem; font-size:.8rem; font-weight:600; color:var(--muted); cursor:pointer; border:none; background:none; border-bottom:2px solid transparent; font-family:'Plus Jakarta Sans',sans-serif; transition:all .18s; white-space:nowrap; }
+.dr-tab.on { color:var(--accent); border-bottom-color:var(--accent); }
+.dr-body { padding:2rem; overflow-y:auto; flex:1; max-width:860px; width:100%; margin:0 auto; }
+.dr-section { font-size:.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:1rem 0 .6rem; }
+.dr-section:first-child { margin-top:0; }
+.dr-lbl { font-size:.75rem; color:var(--muted); margin-bottom:.28rem; display:block; }
+.dr-input { width:100%; padding:.6rem .9rem; border:1.5px solid var(--border); border-radius:8px; font-family:'Plus Jakarta Sans',sans-serif; font-size:.85rem; background:var(--surface2); color:var(--text); outline:none; margin-bottom:.8rem; transition:border-color .2s; }
+.dr-input:focus { border-color:var(--accent); }
+.dr-btn { width:100%; padding:.62rem; background:var(--accent); color:#fff; border:none; border-radius:8px; font-family:'Plus Jakarta Sans',sans-serif; font-size:.83rem; font-weight:700; cursor:pointer; transition:opacity .2s; margin-bottom:.5rem; }
+.dr-btn:hover { opacity:.87; }
+.dr-btn.sec { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+.dr-msg { font-size:.75rem; padding:.45rem .7rem; border-radius:7px; margin-top:.4rem; display:none; }
+.dr-msg.ok  { background:rgba(46,125,50,.1); color:var(--c3); display:block; }
+.dr-msg.err { background:rgba(211,47,47,.1); color:var(--c1); display:block; }
+.adrop { border:2px dashed var(--border); border-radius:10px; padding:1.3rem; text-align:center; cursor:pointer; transition:all .2s; background:var(--surface2); position:relative; }
+.adrop:hover, .adrop.over { border-color:var(--accent); background:rgba(67,56,202,.04); }
+.adrop input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.wa-box { background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:1rem; font-size:.78rem; line-height:1.75; white-space:pre-wrap; max-height:360px; overflow-y:auto; color:#e6edf3; font-family:'Courier New',Courier,monospace; margin-top:.7rem; letter-spacing:.01em; }
+.wa-btn { width:100%; padding:.6rem; background:#25D366; color:#fff; border:none; border-radius:8px; font-family:'Plus Jakarta Sans',sans-serif; font-size:.82rem; font-weight:700; cursor:pointer; margin-top:.5rem; transition:opacity .2s; }
+.wa-btn:hover { opacity:.88; }
+
+/* Legend */
+.legend { display:flex; gap:.9rem; flex-wrap:wrap; margin-bottom:.7rem; }
+.leg { display:flex; align-items:center; gap:.3rem; font-size:.72rem; color:var(--muted); }
+.leg-dot { width:8px; height:8px; border-radius:50%; }
+
+/* No data */
+.no-data { color:var(--muted); font-size:.78rem; text-align:center; padding:1.5rem; }
+
+/* Responsive */
+@media(max-width:768px){
+  .kpi-row { grid-template-columns:repeat(2,1fr); }
+  .grid2 { grid-template-columns:1fr; }
+  .comp-grid { grid-template-columns:1fr; }
+  .fr-grid { grid-template-columns:1fr; }
+  .fr-area-grid { grid-template-columns:1fr; }
+  #admin-drawer { width:100%; }
+  .role-cards { grid-template-columns:1fr; max-width:280px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ SCREEN 1: ROLE SELECTOR ═══ -->
+<div id="screen-role" class="screen active">
+  <div class="role-logo">Estado de Instalaciones <em>LOTTUS</em></div>
+  <p class="role-tagline">Selecciona tu tipo de acceso</p>
+  <div class="role-cards">
+    <div class="role-card" onclick="App.enterPublic()">
+      <div class="role-card-icon">👁️</div>
+      <div class="role-card-name">Público</div>
+      <div class="role-card-desc">Consulta el estado actual de instalaciones por plantel y marca</div>
+    </div>
+    <div class="role-card" onclick="App.showPwd()">
+      <div class="role-card-icon">🔐</div>
+      <div class="role-card-name">Administrador</div>
+      <div class="role-card-desc">Actualiza datos, genera reportes y configura el sistema</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN 2: PASSWORD ═══ -->
+<div id="screen-pwd" class="screen">
+  <div class="pwd-box">
+    <div class="pwd-title">Acceso Admin</div>
+    <div class="pwd-sub">Ingresa la contraseña para continuar</div>
+    <input class="pwd-input" type="password" id="pwd-inp" placeholder="Contraseña"
+      onkeydown="if(event.key==='Enter')App.checkPwd()">
+    <div class="pwd-err" id="pwd-err"></div>
+    <button class="btn-primary" onclick="App.checkPwd()">Ingresar</button>
+    <button class="btn-ghost" onclick="App.showRole()">Cancelar</button>
+  </div>
+</div>
+
+<!-- ═══ SCREEN 3: ADMIN UPLOAD ═══ -->
+<div id="screen-upload" class="screen">
+  <div class="upload-logo">Estado de Instalaciones <em>LOTTUS</em></div>
+  <div style="color:var(--muted);font-size:.85rem;margin-top:.3rem;text-align:center">Panel Administrador — Carga el archivo de Typeform</div>
+  <div class="drop-zone" id="main-drop">
+    <input type="file" id="main-file" accept=".xlsx,.xls">
+    <div class="drop-icon">📊</div>
+    <div class="drop-title">Arrastra tu archivo Excel aquí</div>
+    <div class="drop-sub">o haz clic para seleccionar · formato Typeform</div>
+  </div>
+  <div class="loading-strip" id="main-strip"><div class="loading-strip-inner"></div></div>
+  <button class="btn-ghost" style="max-width:460px;width:100%;margin-top:.8rem" onclick="App.showRole()">← Volver</button>
+</div>
+
+<!-- ═══ SCREEN 4: DASHBOARD ═══ -->
+<div id="screen-dash" class="screen">
+
+  <!-- Header -->
+  <div class="dash-header">
+    <div>
+      <div class="dash-logo">LOTTUS <em>Instalaciones</em></div>
+      <div class="dash-meta" id="dash-meta">—</div>
+    </div>
+    <div class="hdr-actions">
+      <span class="role-chip" id="role-chip">👁️ Público</span>
+      <button class="btn-sm" onclick="App.toggleView()" id="btn-view">📱 Móvil</button>
+      <button class="btn-sm accent" id="btn-admin" style="display:none" onclick="App.openDrawer()">⚙️ Admin</button>
+      <button class="btn-sm" onclick="App.showRole()">← Salir</button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="dash-filters">
+    <span class="flt-label">Filtrar:</span>
+    <select class="flt-select" id="f-marca" onchange="App.applyFilters()">
+      <option value="">Todas las marcas</option>
+    </select>
+    <select class="flt-select" id="f-plantel" onchange="App.applyFilters()">
+      <option value="">Todos los planteles</option>
+    </select>
+    <div class="date-wrap">
+      <span class="flt-label" style="text-transform:none;letter-spacing:0">📅</span>
+      <input type="date" id="f-ini" onchange="App.applyFilters()">
+      <span style="color:var(--muted);font-size:.8rem">→</span>
+      <input type="date" id="f-fin" onchange="App.applyFilters()">
+      <button class="btn-x" onclick="App.clearDates()">✕</button>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="dash-main" id="dash-main">
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi tot"><div class="kpi-num" id="k-total">0</div><div class="kpi-lbl">Evaluaciones</div></div>
+      <div class="kpi k1"><div class="kpi-num" id="k-alto">0%</div><div class="kpi-lbl">🔴 Riesgo Alto</div></div>
+      <div class="kpi k2"><div class="kpi-num" id="k-medio">0%</div><div class="kpi-lbl">🟠 Riesgo Medio</div></div>
+      <div class="kpi k3"><div class="kpi-num" id="k-acept">0%</div><div class="kpi-lbl">🟢 Aceptable</div></div>
+      <div class="kpi k4"><div class="kpi-num" id="k-perf">0%</div><div class="kpi-lbl">🔵 Perfecto</div></div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">Distribución de Riesgo</div>
+        <div class="chart-box"><canvas id="ch-donut"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Promedio por Marca</div>
+        <div id="marca-bars" style="padding-top:.3rem"></div>
+      </div>
+    </div>
+
+    <!-- Area charts -->
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">Semáforo por Área</div>
+        <div class="chart-box"><canvas id="ch-areas"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Radar por Área</div>
+        <div class="chart-box"><canvas id="ch-radar"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Focos Rojos -->
+    <div class="fcard">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.7rem;margin-bottom:1rem">
+        <div>
+          <div class="card-title" style="margin-bottom:.1rem">🔴 Focos Rojos</div>
+          <div style="font-size:.72rem;color:var(--muted)">Respuestas de riesgo alto por área</div>
+        </div>
+        <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
+          <span class="flt-label">Ver:</span>
+          <button class="tab on" id="fr-btn-marca"   onclick="App.setFR('marca')">Marca</button>
+          <button class="tab"    id="fr-btn-plantel" onclick="App.setFR('plantel')">Plantel</button>
+          <button class="tab"    id="fr-btn-area"    onclick="App.setFR('area')">Área</button>
+          <button class="tab"    id="fr-btn-detalle" onclick="App.setFR('detalle')">Detalle</button>
+        </div>
+      </div>
+      <div id="fr-kpis" style="display:flex;gap:.7rem;flex-wrap:wrap;margin-bottom:1rem"></div>
+      <div id="fr-view"></div>
+    </div>
+
+    <!-- Comparador (solo con marca seleccionada) -->
+    <div class="fcard" id="comp-section" style="display:none">
+      <div style="margin-bottom:1rem">
+        <div class="card-title" style="margin-bottom:.1rem">🔀 Comparador de Períodos</div>
+        <div style="font-size:.72rem;color:var(--muted)">Selecciona fechas en cada columna para comparar</div>
+      </div>
+      <div class="comp-grid">
+        <div class="comp-panel">
+          <div class="comp-hdr">
+            <div class="comp-lbl">📅 Período A <span class="comp-cnt" id="comp-a-cnt"></span></div>
+            <div class="date-wrap" style="background:var(--bg)">
+              <input type="date" id="ca-ini" onchange="App.renderComp()">
+              <span style="color:var(--muted);font-size:.75rem">→</span>
+              <input type="date" id="ca-fin" onchange="App.renderComp()">
+              <button class="btn-x" onclick="App.clearComp('a')">✕</button>
+            </div>
+          </div>
+          <div class="hmwrap"><table class="hm"><thead id="ca-head"></thead><tbody id="ca-body"></tbody></table></div>
+        </div>
+        <div class="comp-panel">
+          <div class="comp-hdr">
+            <div class="comp-lbl">📅 Período B <span class="comp-cnt" id="comp-b-cnt"></span></div>
+            <div class="date-wrap" style="background:var(--bg)">
+              <input type="date" id="cb-ini" onchange="App.renderComp()">
+              <span style="color:var(--muted);font-size:.75rem">→</span>
+              <input type="date" id="cb-fin" onchange="App.renderComp()">
+              <button class="btn-x" onclick="App.clearComp('b')">✕</button>
+            </div>
+          </div>
+          <div class="hmwrap"><table class="hm"><thead id="cb-head"></thead><tbody id="cb-body"></tbody></table></div>
+        </div>
+      </div>
+      <!-- Delta table -->
+      <div id="delta-section" style="display:none;margin-top:1.1rem">
+        <div style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-bottom:.7rem">
+          <span style="font-weight:700;font-size:.82rem">△ Variación B vs A</span>
+          <span class="delta-badge du">▲ mejora</span>
+          <span class="delta-badge dd">▼ retroceso</span>
+          <span class="delta-badge ds">= sin cambio</span>
+        </div>
+        <div class="hmwrap"><table class="hm"><thead id="delta-head"></thead><tbody id="delta-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- Heatmap -->
+    <div class="fcard">
+      <div class="card-title">Mapa de Calor — Áreas por Plantel</div>
+      <div class="legend">
+        <div class="leg"><div class="leg-dot" style="background:var(--c1)"></div>Riesgo Alto</div>
+        <div class="leg"><div class="leg-dot" style="background:var(--c2)"></div>Riesgo Medio</div>
+        <div class="leg"><div class="leg-dot" style="background:var(--c3)"></div>Aceptable</div>
+        <div class="leg"><div class="leg-dot" style="background:var(--c4)"></div>Perfecto</div>
+      </div>
+      <div class="hmwrap"><table class="hm"><thead id="hm-head"></thead><tbody id="hm-body"></tbody></table></div>
+    </div>
+
+  </div><!-- dash-main -->
+</div><!-- screen-dash -->
+
+<!-- ═══ ADMIN DRAWER ═══ -->
+<div id="admin-drawer">
+  <div class="dr-hdr">
+    <div class="dr-title">⚙️ Panel Admin</div>
+    <button class="dr-close" onclick="App.closeDrawer()" style="display:flex;align-items:center;gap:.4rem;font-size:.82rem;padding:.38rem .85rem;border-radius:8px;border:1px solid var(--border);background:var(--surface2)">← Volver al dashboard</button>
+  </div>
+  <div class="dr-tabs">
+    <button class="dr-tab on" onclick="App.drTab('datos')">📂 Datos</button>
+    <button class="dr-tab"    onclick="App.drTab('upload')">📤 Actualizar</button>
+    <button class="dr-tab"    onclick="App.drTab('wa')">💬 WhatsApp</button>
+    <button class="dr-tab"    onclick="App.drTab('cfg')">🔧 Config</button>
+  </div>
+  <div class="dr-body">
+
+    <!-- Tab: Datos -->
+    <div id="dr-datos">
+      <div class="dr-section">Actualizar base de datos</div>
+      <div class="adrop" id="adrop">
+        <input type="file" id="afile" accept=".xlsx,.xls">
+        <div style="font-size:1.8rem;margin-bottom:.4rem">📊</div>
+        <div style="font-size:.8rem;color:var(--muted)">Arrastra el nuevo Excel de Typeform<br>o haz clic para seleccionar</div>
+      </div>
+      <div class="dr-msg" id="amsg"></div>
+      <div style="font-size:.72rem;color:var(--muted);margin-top:.5rem" id="ainfo"></div>
+    </div>
+
+    <!-- Tab: Actualizar datos -->
+    <div id="dr-upload" style="display:none">
+      <div class="dr-section">Cargar nuevo archivo de Typeform</div>
+
+      <div class="adrop" id="adrop2">
+        <input type="file" id="afile2" accept=".xlsx,.xls">
+        <div style="font-size:2rem;margin-bottom:.5rem">📊</div>
+        <div style="font-size:.85rem;font-weight:600;margin-bottom:.25rem">Arrastra el Excel aquí</div>
+        <div style="font-size:.75rem;color:var(--muted)">Formato Typeform · .xlsx · .xls</div>
+      </div>
+
+      <!-- Progress bar -->
+      <div id="up-progress" style="display:none;margin-top:.8rem">
+        <div style="height:4px;background:var(--surface2);border-radius:2px;overflow:hidden">
+          <div id="up-bar" style="height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width .4s"></div>
+        </div>
+        <div style="font-size:.72rem;color:var(--muted);margin-top:.3rem" id="up-status">Procesando...</div>
+      </div>
+
+      <!-- Summary card (shown after load) -->
+      <div id="up-summary" style="display:none;margin-top:1rem">
+        <div style="background:rgba(46,125,50,.07);border:1px solid rgba(46,125,50,.2);border-radius:10px;padding:1rem">
+          <div style="font-weight:700;font-size:.82rem;color:var(--c3);margin-bottom:.8rem">✅ Datos cargados correctamente</div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;margin-bottom:1rem">
+            <div style="background:var(--surface);border-radius:8px;padding:.6rem .8rem">
+              <div style="font-size:1.4rem;font-weight:700;font-family:'Playfair Display',serif" id="up-total">0</div>
+              <div style="font-size:.68rem;color:var(--muted)">Evaluaciones</div>
+            </div>
+            <div style="background:var(--surface);border-radius:8px;padding:.6rem .8rem">
+              <div style="font-size:1.4rem;font-weight:700;font-family:'Playfair Display',serif" id="up-planteles">0</div>
+              <div style="font-size:.68rem;color:var(--muted)">Planteles</div>
+            </div>
+            <div style="background:var(--surface);border-radius:8px;padding:.6rem .8rem">
+              <div style="font-size:1.4rem;font-weight:700;font-family:'Playfair Display',serif" id="up-focos">0</div>
+              <div style="font-size:.68rem;color:var(--muted)">Focos rojos</div>
+            </div>
+            <div style="background:var(--surface);border-radius:8px;padding:.6rem .8rem">
+              <div style="font-size:1.4rem;font-weight:700;font-family:'Playfair Display',serif" id="up-fechas">—</div>
+              <div style="font-size:.68rem;color:var(--muted)">Rango de fechas</div>
+            </div>
+          </div>
+
+          <div style="font-size:.75rem;font-weight:600;color:var(--muted);margin-bottom:.4rem">Marcas detectadas</div>
+          <div id="up-marcas" style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.8rem"></div>
+
+          <div style="font-size:.75rem;font-weight:600;color:var(--muted);margin-bottom:.4rem">Archivo cargado</div>
+          <div id="up-filename" style="font-size:.75rem;color:var(--text);background:var(--surface);border-radius:6px;padding:.4rem .6rem;word-break:break-all"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.8rem">
+          <button class="dr-btn" onclick="App.closeDrawer()">Ver dashboard →</button>
+          <button class="dr-btn" id="btn-download-html" onclick="App.downloadUpdatedHTML()" style="background:#2E7D32;border-color:#2E7D32">⬇ Descargar HTML actualizado</button>
+        </div>
+        <div style="font-size:.7rem;color:var(--muted);margin-top:.5rem;line-height:1.5">
+          💡 Descarga el HTML y arrástralo a <strong>Netlify</strong> para que todos vean los datos nuevos.
+        </div>
+      </div>
+
+      <div class="dr-msg" id="up-err"></div>
+    </div>
+
+    <!-- Tab: WhatsApp -->
+    <div id="dr-wa" style="display:none">
+      <div class="dr-section">Reporte de participación</div>
+
+      <label class="dr-lbl">Rango de fechas de evaluación</label>
+      <div style="display:flex;gap:.5rem;align-items:center;margin-bottom:.8rem">
+        <input type="date" class="dr-input" id="wa-ini" onchange="App.buildWA()" style="margin-bottom:0;flex:1">
+        <span style="color:var(--muted);font-size:.8rem;flex-shrink:0">→</span>
+        <input type="date" class="dr-input" id="wa-fin" onchange="App.buildWA()" style="margin-bottom:0;flex:1">
+      </div>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.9rem" id="wa-quick-dates"></div>
+
+      <label class="dr-lbl">Marca (opcional)</label>
+      <select class="dr-input" id="wa-marca" onchange="App.buildWA()">
+        <option value="">Todas las marcas</option>
+      </select>
+
+      <div id="wa-out" style="display:none">
+        <div class="wa-box" id="wa-text"></div>
+        <button class="wa-btn" onclick="App.copyWA()">📋 Copiar para WhatsApp</button>
+      </div>
+    </div>
+
+    <!-- Tab: Config -->
+    <div id="dr-cfg" style="display:none">
+      <div class="dr-section">Cambiar contraseña</div>
+      <label class="dr-lbl">Contraseña actual</label>
+      <input class="dr-input" type="password" id="cfg-cur" placeholder="••••••••">
+      <label class="dr-lbl">Nueva contraseña</label>
+      <input class="dr-input" type="password" id="cfg-new" placeholder="••••••••">
+      <label class="dr-lbl">Confirmar</label>
+      <input class="dr-input" type="password" id="cfg-cfm" placeholder="••••••••">
+      <button class="dr-btn" onclick="App.changePwd()">Actualizar</button>
+      <div class="dr-msg" id="cfg-msg"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// Store original HTML source before any DOM changes (for download)
+try { fetch('.').catch(()=>{}); } catch(e) {}
+
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+const DATA = {"records":[{"marca":"UTC","plantel":"Ixtapaluca","fecha":"2026-04-17","areas":{"Exterior":3,"Lobby":3,"Pasillos":3,"Salones":2.89,"Baños":3.1,"Jardines":null,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":null,"Oficinas":3,"Seguridad":3.33,"Accesibilidad":3},"overall":3.05,"redFlags":[]},{"marca":"UTC","plantel":"Toreo","fecha":"2026-04-17","areas":{"Exterior":3.17,"Lobby":3,"Pasillos":3.17,"Salones":3,"Baños":3,"Jardines":null,"Cafetería":null,"Áreas Dep.":null,"Bibliotecas":null,"Oficinas":3,"Seguridad":2.38,"Accesibilidad":3.67},"overall":3.05,"redFlags":[{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"}]},{"marca":"UTC","plantel":"Tlalnepantla","fecha":"2026-04-17","areas":{"Exterior":3,"Lobby":3,"Pasillos":3,"Salones":2.56,"Baños":2.9,"Jardines":null,"Cafetería":null,"Áreas Dep.":3,"Bibliotecas":null,"Oficinas":3,"Seguridad":2.5,"Accesibilidad":2.33},"overall":2.81,"redFlags":[{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Observatorio","fecha":"2026-04-17","areas":{"Exterior":3,"Lobby":3,"Pasillos":3.17,"Salones":2.89,"Baños":3,"Jardines":null,"Cafetería":null,"Áreas Dep.":null,"Bibliotecas":2.67,"Oficinas":3.2,"Seguridad":1.75,"Accesibilidad":2.67},"overall":2.82,"redFlags":[{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Atizapán","fecha":"2026-04-17","areas":{"Exterior":2.17,"Lobby":3.2,"Pasillos":3,"Salones":2.75,"Baños":2.9,"Jardines":null,"Cafetería":3,"Áreas Dep.":null,"Bibliotecas":null,"Oficinas":2.8,"Seguridad":2.5,"Accesibilidad":2.33},"overall":2.74,"redFlags":[{"area":"Exterior","col":"Pintura de la fachada","text":"Sin pintura/Huecos sin pintar"},{"area":"Exterior","col":"Logos de la marca","text":"No hay logos visibles o están severamente dañados"},{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Tlalpan","fecha":"2026-04-17","areas":{"Exterior":2.83,"Lobby":3,"Pasillos":3,"Salones":2.44,"Baños":3,"Jardines":3,"Cafetería":2.63,"Áreas Dep.":3,"Bibliotecas":null,"Oficinas":3,"Seguridad":1.75,"Accesibilidad":2.67},"overall":2.76,"redFlags":[{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Iztapalapa","fecha":"2026-04-17","areas":{"Exterior":2.67,"Lobby":3.2,"Pasillos":3,"Salones":2.44,"Baños":2.9,"Jardines":2.5,"Cafetería":null,"Áreas Dep.":2.25,"Bibliotecas":null,"Oficinas":2.8,"Seguridad":1.88,"Accesibilidad":1.67},"overall":2.53,"redFlags":[{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Áreas Dep.","col":"Elementos deportivos completos y bien colocados","text":"Elementos faltantes, rotos o mal instalados"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Seguridad","col":"Revisión y auditoría","text":"No se realizan revisiones ni auditorías de seguridad"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTC","plantel":"Cuautitlán","fecha":"2026-04-17","areas":{"Exterior":2.67,"Lobby":3,"Pasillos":3,"Salones":2.78,"Baños":2.7,"Jardines":3,"Cafetería":null,"Áreas Dep.":null,"Bibliotecas":2.67,"Oficinas":3,"Seguridad":1.86,"Accesibilidad":1.67},"overall":2.64,"redFlags":[{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"No hay toallas ni secador"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTC","plantel":"Ecatepec","fecha":"2026-04-17","areas":{"Exterior":2.67,"Lobby":3,"Pasillos":2.67,"Salones":2.22,"Baños":2.8,"Jardines":3,"Cafetería":2.88,"Áreas Dep.":2.75,"Bibliotecas":3,"Oficinas":3,"Seguridad":2.38,"Accesibilidad":3},"overall":2.78,"redFlags":[{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Salones","col":"Pupitres","text":"Algunos rotos, sucios o inestables"},{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"}]},{"marca":"UTC","plantel":"Los Reyes","fecha":"2026-04-17","areas":{"Exterior":2.83,"Lobby":3,"Pasillos":3,"Salones":2.89,"Baños":3.1,"Jardines":null,"Cafetería":null,"Áreas Dep.":null,"Bibliotecas":3,"Oficinas":3,"Seguridad":3,"Accesibilidad":1.67},"overall":2.83,"redFlags":[{"area":"Salones","col":"Pupitres","text":"Algunos rotos, sucios o inestables"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTC","plantel":"Neza","fecha":"2026-04-17","areas":{"Exterior":2,"Lobby":3,"Pasillos":2.83,"Salones":2.67,"Baños":2.7,"Jardines":2.67,"Cafetería":null,"Áreas Dep.":1,"Bibliotecas":null,"Oficinas":2.4,"Seguridad":1,"Accesibilidad":1.67},"overall":2.19,"redFlags":[{"area":"Exterior","col":"Limpieza general","text":"Suciedad evidente, basura acumulada, manchas o mal olor"},{"area":"Exterior","col":"Logos de la marca","text":"No hay logos visibles o están severamente dañados"},{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Baños","col":"Agua","text":"No hay agua en llaves, escusados o mingitorios"},{"area":"Áreas Dep.","col":"Cancha(s) en buen estado (Si aplica)","text":"Superficie muy deteriorada, con grietas, desniveles o áreas inservibles"},{"area":"Áreas Dep.","col":"Iluminación funcional","text":"Sin iluminación o con focos quemados/inoperables"},{"area":"Áreas Dep.","col":"Elementos deportivos completos y bien colocados","text":"Elementos faltantes, rotos o mal instalados"},{"area":"Oficinas","col":"Conectividad eléctrica y de red","text":"Sin acceso a electricidad o red, fallas constantes"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Personal de seguridad visible","text":"Personal de seguridad ausente o difícil de localizar"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Seguridad","col":"Revisión y auditoría","text":"No se realizan revisiones ni auditorías de seguridad"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTC","plantel":"Aragón","fecha":"2026-04-17","areas":{"Exterior":3,"Lobby":3,"Pasillos":3,"Salones":3.11,"Baños":3,"Jardines":3.25,"Cafetería":2.88,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.2,"Seguridad":2.63,"Accesibilidad":3},"overall":3.01,"redFlags":[{"area":"Exterior","col":"Coladeras/Drenajes","text":"Obstruidas, sin tapas o generan malos olores"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"}]},{"marca":"ULA","plantel":"Norte","fecha":"2026-04-17","areas":{"Exterior":2.67,"Lobby":3,"Pasillos":3,"Salones":2.78,"Baños":3.1,"Jardines":2.5,"Cafetería":3,"Áreas Dep.":2,"Bibliotecas":3,"Oficinas":3.2,"Seguridad":2.13,"Accesibilidad":3.67},"overall":2.84,"redFlags":[{"area":"Exterior","col":"Logos de la marca","text":"No hay logos visibles o están severamente dañados"},{"area":"Salones","col":"Grietas en la pared","text":"Grietas grandes o estructurales"},{"area":"Jardines","col":"Bancas o mobiliario exterior limpio y funcional (si aplica)","text":"Rotos, sucios o no utilizables"},{"area":"Áreas Dep.","col":"Iluminación funcional","text":"Sin iluminación o con focos quemados/inoperables"},{"area":"Áreas Dep.","col":"Elementos deportivos completos y bien colocados","text":"Elementos faltantes, rotos o mal instalados"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Revisión y auditoría","text":"No se realizan revisiones ni auditorías de seguridad"}]},{"marca":"UTEG","plantel":"Olímpica","fecha":"2026-04-17","areas":{"Exterior":3.67,"Lobby":3.4,"Pasillos":3.17,"Salones":3.44,"Baños":3.1,"Jardines":3.25,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3.5,"Accesibilidad":3.67},"overall":3.31,"redFlags":[]},{"marca":"UTEG","plantel":"Tlajomulco","fecha":"2026-04-17","areas":{"Exterior":3.17,"Lobby":3.4,"Pasillos":3.17,"Salones":3.56,"Baños":3.1,"Jardines":3.33,"Cafetería":3.13,"Áreas Dep.":null,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3.5,"Accesibilidad":3.67},"overall":3.31,"redFlags":[]},{"marca":"UANE","plantel":"Sabinas","fecha":"2026-04-17","areas":{"Exterior":3,"Lobby":3,"Pasillos":3,"Salones":2.89,"Baños":2.7,"Jardines":2.75,"Cafetería":2.38,"Áreas Dep.":2.25,"Bibliotecas":3,"Oficinas":2.2,"Seguridad":2.63,"Accesibilidad":2.67},"overall":2.71,"redFlags":[{"area":"Salones","col":"Pupitres","text":"Algunos rotos, sucios o inestables"},{"area":"Baños","col":"Limpieza general","text":"Muy sucio, mal olor, manchas o basura"},{"area":"Cafetería","col":"Auditorías","text":"No se realizan auditorías de calidad o higiene"},{"area":"Cafetería","col":"Separación de basura","text":"No se realiza separación de la basura, todo se coloca en un solo contenedor"},{"area":"Áreas Dep.","col":"Elementos deportivos completos y bien colocados","text":"Elementos faltantes, rotos o mal instalados"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTEG","plantel":"Campus","fecha":"2026-04-16","areas":{"Exterior":3.75,"Lobby":3,"Pasillos":3,"Salones":3.33,"Baños":3,"Jardines":3,"Cafetería":3.2,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.33,"Seguridad":3.5,"Accesibilidad":4},"overall":3.26,"redFlags":[]},{"marca":"UANE","plantel":"Monclova","fecha":"2026-04-16","areas":{"Exterior":3.5,"Lobby":3.2,"Pasillos":3.17,"Salones":3.22,"Baños":3,"Jardines":3,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.2,"Seguridad":2.63,"Accesibilidad":3.67},"overall":3.14,"redFlags":[{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"}]},{"marca":"UTEG","plantel":"Pedro Moreno","fecha":"2026-04-16","areas":{"Exterior":3.33,"Lobby":3.4,"Pasillos":3.17,"Salones":3.56,"Baños":3.1,"Jardines":3.25,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3.5,"Accesibilidad":3.67},"overall":3.29,"redFlags":[]},{"marca":"UANE","plantel":"Matamoros","fecha":"2026-04-16","areas":{"Exterior":3.2,"Lobby":3.2,"Pasillos":3.17,"Salones":2.86,"Baños":2.89,"Jardines":3,"Cafetería":2.88,"Áreas Dep.":1.75,"Bibliotecas":3,"Oficinas":2.6,"Seguridad":2.38,"Accesibilidad":2.67},"overall":2.8,"redFlags":[{"area":"Salones","col":"Grietas en la pared","text":"Grietas grandes o estructurales"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"Hay dispensador de toallas y/o secador, pero no funcionan/no tienen toallas"},{"area":"Cafetería","col":"Separación de basura","text":"No se realiza separación de la basura, todo se coloca en un solo contenedor"},{"area":"Áreas Dep.","col":"Cancha(s) en buen estado (Si aplica)","text":"Superficie muy deteriorada, con grietas, desniveles o áreas inservibles"},{"area":"Áreas Dep.","col":"Elementos deportivos completos y bien colocados","text":"Elementos faltantes, rotos o mal instalados"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UANE","plantel":"Torreón","fecha":"2026-04-16","areas":{"Exterior":2.8,"Lobby":3,"Pasillos":3,"Salones":2.11,"Baños":2.6,"Jardines":3,"Cafetería":2.6,"Áreas Dep.":2.25,"Bibliotecas":3,"Oficinas":2,"Seguridad":3,"Accesibilidad":2.33},"overall":2.64,"redFlags":[{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Salones","col":"Pupitres","text":"Algunos rotos, sucios o inestables"},{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"No hay toallas ni secador"},{"area":"Áreas Dep.","col":"Cancha(s) en buen estado (Si aplica)","text":"Superficie muy deteriorada, con grietas, desniveles o áreas inservibles"},{"area":"Oficinas","col":"Mobiliario en buen estado (escritorios, sillas, archiveros)","text":"Mobiliario roto, dañado o en mal estado"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTEG","plantel":"Zapopan","fecha":"2026-04-16","areas":{"Exterior":3.17,"Lobby":3,"Pasillos":3,"Salones":3.44,"Baños":3,"Jardines":3,"Cafetería":2.75,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.2,"Seguridad":3.5,"Accesibilidad":3.33},"overall":3.12,"redFlags":[{"area":"Cafetería","col":"Separación de basura","text":"No se realiza separación de la basura, todo se coloca en un solo contenedor"}]},{"marca":"UTEG","plantel":"Campus","fecha":"2026-04-16","areas":{"Exterior":2.8,"Lobby":3,"Pasillos":3.17,"Salones":3.22,"Baños":2.9,"Jardines":3.25,"Cafetería":2.88,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3,"Seguridad":2.88,"Accesibilidad":3},"overall":3.01,"redFlags":[{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"}]},{"marca":"UANE","plantel":"Reynosa","fecha":"2026-04-16","areas":{"Exterior":3.33,"Lobby":3.2,"Pasillos":3.17,"Salones":3.22,"Baños":3.1,"Jardines":3,"Cafetería":3.14,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3,"Accesibilidad":3.33},"overall":3.16,"redFlags":[]},{"marca":"UANE","plantel":"Piedras Negras","fecha":"2026-04-16","areas":{"Exterior":3.17,"Lobby":3.25,"Pasillos":3.17,"Salones":3.33,"Baños":3,"Jardines":3,"Cafetería":3,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3.5,"Accesibilidad":3.67},"overall":3.21,"redFlags":[]},{"marca":"UANE","plantel":"Saltillo","fecha":"2026-04-16","areas":{"Exterior":3,"Lobby":3,"Pasillos":3.17,"Salones":2.44,"Baños":2.7,"Jardines":2.5,"Cafetería":2.75,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.2,"Seguridad":1.5,"Accesibilidad":2.67},"overall":2.74,"redFlags":[{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Salones","col":"Pupitres","text":"Algunos rotos, sucios o inestables"},{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"No hay toallas ni secador"},{"area":"Jardines","col":"Bancas o mobiliario exterior limpio y funcional (si aplica)","text":"Rotos, sucios o no utilizables"},{"area":"Cafetería","col":"Separación de basura","text":"No se realiza separación de la basura, todo se coloca en un solo contenedor"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Seguridad","col":"Revisión y auditoría","text":"No se realizan revisiones ni auditorías de seguridad"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTEG","plantel":"Tepatitlán","fecha":"2026-04-16","areas":{"Exterior":3.17,"Lobby":3,"Pasillos":3.17,"Salones":3,"Baños":3.1,"Jardines":3,"Cafetería":2.88,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":1.75,"Accesibilidad":3.33},"overall":2.98,"redFlags":[{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"}]},{"marca":"UTEG","plantel":"Américas","fecha":"2026-04-16","areas":{"Exterior":3.17,"Lobby":3.2,"Pasillos":3.17,"Salones":3.56,"Baños":3.1,"Jardines":3.25,"Cafetería":3.14,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3.5,"Accesibilidad":3.67},"overall":3.26,"redFlags":[]},{"marca":"UTEG","plantel":"Río Nilo","fecha":"2026-04-16","areas":{"Exterior":3.17,"Lobby":3,"Pasillos":3.17,"Salones":3.33,"Baños":2.9,"Jardines":3,"Cafetería":2.57,"Áreas Dep.":2.75,"Bibliotecas":3,"Oficinas":2.6,"Seguridad":2.88,"Accesibilidad":3},"overall":2.95,"redFlags":[{"area":"Cafetería","col":"Auditorías","text":"No se realizan auditorías de calidad o higiene"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"}]},{"marca":"UTEG","plantel":"Lázaro Cárdenas","fecha":"2026-04-16","areas":{"Exterior":3.67,"Lobby":3.4,"Pasillos":3.17,"Salones":3.56,"Baños":3,"Jardines":3.25,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.5,"Seguridad":3.57,"Accesibilidad":3.67},"overall":3.33,"redFlags":[]},{"marca":"ULA","plantel":"Norte","fecha":"2026-03-26","areas":{"Exterior":2.67,"Lobby":3.5,"Pasillos":3,"Salones":2.88,"Baños":2.8,"Jardines":3,"Cafetería":2.63,"Áreas Dep.":3,"Bibliotecas":2.67,"Oficinas":2.4,"Seguridad":2.71,"Accesibilidad":3},"overall":2.85,"redFlags":[{"area":"Cafetería","col":"Mesas y sillas","text":"En mal estado (rotas, sucias, inestables)"}]},{"marca":"UTEG","plantel":"Zapopan","fecha":"2026-03-26","areas":{"Exterior":2.83,"Lobby":3.2,"Pasillos":3,"Salones":3.44,"Baños":2.8,"Jardines":3.25,"Cafetería":2.75,"Áreas Dep.":2.5,"Bibliotecas":3,"Oficinas":2.8,"Seguridad":3.5,"Accesibilidad":3.33},"overall":3.03,"redFlags":[{"area":"Áreas Dep.","col":"Iluminación funcional","text":"Sin iluminación o con focos quemados/inoperables"}]},{"marca":"UTC","plantel":"Tlalnepantla","fecha":"2026-03-25","areas":{"Exterior":3,"Lobby":3,"Pasillos":3.17,"Salones":2.89,"Baños":3,"Jardines":null,"Cafetería":null,"Áreas Dep.":2,"Bibliotecas":null,"Oficinas":3.2,"Seguridad":2.63,"Accesibilidad":2.67},"overall":2.84,"redFlags":[{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Áreas Dep.","col":"Elementos deportivos completos y bien colocados","text":"Elementos faltantes, rotos o mal instalados"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Tlalpan","fecha":"2026-03-25","areas":{"Exterior":3,"Lobby":3,"Pasillos":3,"Salones":2.56,"Baños":3,"Jardines":3,"Cafetería":3,"Áreas Dep.":3,"Bibliotecas":null,"Oficinas":3,"Seguridad":2,"Accesibilidad":2.67},"overall":2.84,"redFlags":[{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Cuautitlán","fecha":"2026-03-25","areas":{"Exterior":3,"Lobby":3,"Pasillos":2.67,"Salones":3,"Baños":2.9,"Jardines":1.67,"Cafetería":3,"Áreas Dep.":null,"Bibliotecas":2,"Oficinas":3,"Seguridad":1.75,"Accesibilidad":2.33},"overall":2.57,"redFlags":[{"area":"Pasillos","col":"Señalización visible y clara (salida de emergencia, aulas, baños, etc.)","text":"No hay señalización o está ilegible"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"No hay toallas ni secador"},{"area":"Jardines","col":"Jardines","text":"Sin mantenimiento, maleza abundante o basura"},{"area":"Jardines","col":"Bancas o mobiliario exterior limpio y funcional (si aplica)","text":"Rotos, sucios o no utilizables"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTC","plantel":"Toreo","fecha":"2026-03-25","areas":{"Exterior":3.33,"Lobby":3,"Pasillos":3.17,"Salones":3.11,"Baños":2.9,"Jardines":null,"Cafetería":null,"Áreas Dep.":null,"Bibliotecas":null,"Oficinas":2.8,"Seguridad":2.13,"Accesibilidad":2.33},"overall":2.85,"redFlags":[{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Revisión y auditoría","text":"No se realizan revisiones ni auditorías de seguridad"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Toluca","fecha":"2026-03-25","areas":{"Exterior":2.83,"Lobby":3.2,"Pasillos":3,"Salones":3.11,"Baños":2.8,"Jardines":2.75,"Cafetería":2.86,"Áreas Dep.":3,"Bibliotecas":2.67,"Oficinas":3,"Seguridad":3.13,"Accesibilidad":3.67},"overall":3,"redFlags":[{"area":"Baños","col":"Limpieza general","text":"Muy sucio, mal olor, manchas o basura"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"}]},{"marca":"UTC","plantel":"Atizapán","fecha":"2026-03-25","areas":{"Exterior":2.67,"Lobby":3,"Pasillos":3,"Salones":2.56,"Baños":2.8,"Jardines":3.25,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":null,"Oficinas":2.8,"Seguridad":2.25,"Accesibilidad":3},"overall":2.86,"redFlags":[{"area":"Exterior","col":"Logos de la marca","text":"No hay logos visibles o están severamente dañados"},{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Baños","col":"Funcionalidad de escusados y mingitorios","text":"No funcionan"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"}]},{"marca":"UTC","plantel":"Los Reyes","fecha":"2026-03-25","areas":{"Exterior":3,"Lobby":3.4,"Pasillos":3,"Salones":3.22,"Baños":3,"Jardines":3,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3.5,"Accesibilidad":3},"overall":3.14,"redFlags":[]},{"marca":"UTC","plantel":"Observatorio","fecha":"2026-03-25","areas":{"Exterior":3.33,"Lobby":3,"Pasillos":3.17,"Salones":3.22,"Baños":3,"Jardines":3.25,"Cafetería":2.5,"Áreas Dep.":3,"Bibliotecas":2.33,"Oficinas":3.4,"Seguridad":1.88,"Accesibilidad":2.67},"overall":2.9,"redFlags":[{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Cafetería","col":"Auditorías","text":"No se realizan auditorías de calidad o higiene"},{"area":"Cafetería","col":"Personal suficiente","text":"No hay suficiente personal para operar de manera eficiente"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Iztapalapa","fecha":"2026-03-25","areas":{"Exterior":2.83,"Lobby":3,"Pasillos":3.17,"Salones":3,"Baños":2.7,"Jardines":3,"Cafetería":null,"Áreas Dep.":1.5,"Bibliotecas":null,"Oficinas":2.8,"Seguridad":2,"Accesibilidad":2.33},"overall":2.63,"redFlags":[{"area":"Baños","col":"Toallas de papel o secador de manos","text":"Hay dispensador de toallas y/o secador, pero no funcionan/no tienen toallas"},{"area":"Áreas Dep.","col":"Cancha(s) en buen estado (Si aplica)","text":"Superficie muy deteriorada, con grietas, desniveles o áreas inservibles"},{"area":"Áreas Dep.","col":"Iluminación funcional","text":"Sin iluminación o con focos quemados/inoperables"},{"area":"Áreas Dep.","col":"Elementos deportivos completos y bien colocados","text":"Elementos faltantes, rotos o mal instalados"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Puebla","fecha":"2026-03-25","areas":{"Exterior":2.83,"Lobby":3,"Pasillos":3.17,"Salones":3.22,"Baños":3.1,"Jardines":2.67,"Cafetería":null,"Áreas Dep.":null,"Bibliotecas":null,"Oficinas":3.4,"Seguridad":2.88,"Accesibilidad":2.67},"overall":2.99,"redFlags":[{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Jardines","col":"Jardines","text":"Sin mantenimiento, maleza abundante o basura"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTC","plantel":"Huehuetoca","fecha":"2026-03-25","areas":{"Exterior":3,"Lobby":3.4,"Pasillos":3,"Salones":2.78,"Baños":3.1,"Jardines":3,"Cafetería":3.13,"Áreas Dep.":null,"Bibliotecas":null,"Oficinas":3,"Seguridad":2.25,"Accesibilidad":3.67},"overall":3.03,"redFlags":[{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"}]},{"marca":"UTC","plantel":"Coacalco","fecha":"2026-03-25","areas":{"Exterior":3.33,"Lobby":3,"Pasillos":3.17,"Salones":3.22,"Baños":3.1,"Jardines":2.75,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":2.5,"Accesibilidad":3.67},"overall":3.11,"redFlags":[{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Jardines","col":"Fuentes (si aplica)","text":"Sin funcionar, sucias o con mal olor"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"}]},{"marca":"UTEG","plantel":"Pedro Moreno","fecha":"2026-03-25","areas":{"Exterior":3.33,"Lobby":3.4,"Pasillos":3.17,"Salones":3.56,"Baños":3.1,"Jardines":3.5,"Cafetería":3,"Áreas Dep.":null,"Bibliotecas":2.67,"Oficinas":3.4,"Seguridad":3.57,"Accesibilidad":3.67},"overall":3.31,"redFlags":[]},{"marca":"UTEG","plantel":"Olímpica","fecha":"2026-03-25","areas":{"Exterior":3.5,"Lobby":3.4,"Pasillos":3.17,"Salones":3.63,"Baños":3.1,"Jardines":3.25,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3.5,"Accesibilidad":3.67},"overall":3.31,"redFlags":[]},{"marca":"UTEG","plantel":"Tlajomulco","fecha":"2026-03-25","areas":{"Exterior":3,"Lobby":3.2,"Pasillos":3.17,"Salones":3.33,"Baños":3.1,"Jardines":3,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.2,"Seguridad":3.5,"Accesibilidad":3.67},"overall":3.19,"redFlags":[]},{"marca":"UTEG","plantel":"Lázaro Cárdenas","fecha":"2026-03-25","areas":{"Exterior":3.67,"Lobby":3.4,"Pasillos":3.17,"Salones":3.56,"Baños":3.1,"Jardines":3.25,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3.5,"Accesibilidad":3.67},"overall":3.32,"redFlags":[]},{"marca":"UTC","plantel":"Zona Rosa","fecha":"2026-03-25","areas":{"Exterior":3.17,"Lobby":3,"Pasillos":3.17,"Salones":3,"Baños":2.9,"Jardines":null,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.2,"Seguridad":3,"Accesibilidad":1.67},"overall":2.93,"redFlags":[{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTC","plantel":"Neza","fecha":"2026-03-25","areas":{"Exterior":2.8,"Lobby":3,"Pasillos":3,"Salones":3,"Baños":2.86,"Jardines":3,"Cafetería":3.25,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.33,"Seguridad":null,"Accesibilidad":3},"overall":3.02,"redFlags":[]},{"marca":"UTEG","plantel":"Campus","fecha":"2026-03-25","areas":{"Exterior":1.5,"Lobby":3,"Pasillos":2.67,"Salones":2.56,"Baños":1.9,"Jardines":2.75,"Cafetería":2.5,"Áreas Dep.":1.75,"Bibliotecas":3,"Oficinas":1.6,"Seguridad":2,"Accesibilidad":2.33},"overall":2.3,"redFlags":[{"area":"Exterior","col":"Ventanas","text":"Ventanas rotas/agrietadas"},{"area":"Exterior","col":"Limpieza general","text":"Suciedad evidente, basura acumulada, manchas o mal olor"},{"area":"Exterior","col":"Pintura de la fachada","text":"Sin pintura/Huecos sin pintar"},{"area":"Salones","col":"Pupitres","text":"Algunos rotos, sucios o inestables"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"No hay toallas ni secador"},{"area":"Baños","col":"Agua","text":"No hay agua en llaves, escusados o mingitorios"},{"area":"Baños","col":"Limpieza general","text":"Muy sucio, mal olor, manchas o basura"},{"area":"Baños","col":"Tasa","text":"Sin tasa"},{"area":"Baños","col":"Espejos limpios y en buen estado","text":"No hay espejos en los lavabos"},{"area":"Cafetería","col":"Auditorías","text":"No se realizan auditorías de calidad o higiene"},{"area":"Áreas Dep.","col":"Iluminación funcional","text":"Sin iluminación o con focos quemados/inoperables"},{"area":"Áreas Dep.","col":"Elementos deportivos completos y bien colocados","text":"Elementos faltantes, rotos o mal instalados"},{"area":"Oficinas","col":"Equipos funcionales (computadoras, impresoras, teléfonos)","text":"Equipos rotos o no funcionales"},{"area":"Oficinas","col":"Limpieza general","text":"Sucia, con mal olor, polvo o basura acumulada"},{"area":"Oficinas","col":"Grietas en las paredes","text":"Grietas grandes o estructurales"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Seguridad","col":"Revisión y auditoría","text":"No se realizan revisiones ni auditorías de seguridad"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTC","plantel":"Chalco","fecha":"2026-03-25","areas":{"Exterior":2.67,"Lobby":3.4,"Pasillos":3.17,"Salones":2.89,"Baños":3.1,"Jardines":3.25,"Cafetería":3.13,"Áreas Dep.":null,"Bibliotecas":null,"Oficinas":3,"Seguridad":2,"Accesibilidad":3.33},"overall":2.99,"redFlags":[{"area":"Exterior","col":"Coladeras/Drenajes","text":"Obstruidas, sin tapas o generan malos olores"},{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"}]},{"marca":"UTEG","plantel":"Américas","fecha":"2026-03-25","areas":{"Exterior":2.67,"Lobby":3,"Pasillos":3,"Salones":2.89,"Baños":2.9,"Jardines":3,"Cafetería":2.88,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":1.6,"Seguridad":3.13,"Accesibilidad":3},"overall":2.84,"redFlags":[{"area":"Exterior","col":"Logos de la marca","text":"No hay logos visibles o están severamente dañados"},{"area":"Oficinas","col":"Mobiliario en buen estado (escritorios, sillas, archiveros)","text":"Mobiliario roto, dañado o en mal estado"},{"area":"Oficinas","col":"Conectividad eléctrica y de red","text":"Sin acceso a electricidad o red, fallas constantes"}]},{"marca":"UTEG","plantel":"Río Nilo","fecha":"2026-03-25","areas":{"Exterior":3,"Lobby":3,"Pasillos":3,"Salones":3,"Baños":3,"Jardines":3.25,"Cafetería":2.88,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":2.6,"Seguridad":2.75,"Accesibilidad":3},"overall":2.96,"redFlags":[{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"}]},{"marca":"UTEG","plantel":"Américas","fecha":"2026-03-25","areas":{"Exterior":3.17,"Lobby":3,"Pasillos":3.17,"Salones":3.22,"Baños":3,"Jardines":3.33,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3.43,"Accesibilidad":3.33},"overall":3.18,"redFlags":[]},{"marca":"UTEG","plantel":"Pedro Moreno","fecha":"2026-03-25","areas":{"Exterior":2.83,"Lobby":3.2,"Pasillos":3,"Salones":3,"Baños":2.8,"Jardines":2.33,"Cafetería":2.17,"Áreas Dep.":2.5,"Bibliotecas":2.5,"Oficinas":3,"Seguridad":3.67,"Accesibilidad":3.33},"overall":2.86,"redFlags":[{"area":"Jardines","col":"Bancas o mobiliario exterior limpio y funcional (si aplica)","text":"Rotos, sucios o no utilizables"},{"area":"Cafetería","col":"Mesas y sillas","text":"En mal estado (rotas, sucias, inestables)"},{"area":"Cafetería","col":"Separación de basura","text":"No se realiza separación de la basura, todo se coloca en un solo contenedor"},{"area":"Áreas Dep.","col":"Iluminación funcional","text":"Sin iluminación o con focos quemados/inoperables"}]},{"marca":"UTEG","plantel":"Tepatitlán","fecha":"2026-03-25","areas":{"Exterior":3.17,"Lobby":3,"Pasillos":3.17,"Salones":3.13,"Baños":3.1,"Jardines":3.33,"Cafetería":2.88,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":2.75,"Accesibilidad":3.67},"overall":3.13,"redFlags":[{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"}]},{"marca":"UTC","plantel":"Havre","fecha":"2026-03-25","areas":{"Exterior":2.17,"Lobby":3.2,"Pasillos":3,"Salones":2.44,"Baños":2.9,"Jardines":2.67,"Cafetería":3,"Áreas Dep.":null,"Bibliotecas":null,"Oficinas":2.8,"Seguridad":3.33,"Accesibilidad":2.33},"overall":2.78,"redFlags":[{"area":"Exterior","col":"Ventanas","text":"Ventanas rotas/agrietadas"},{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Salones","col":"Pupitres","text":"Algunos rotos, sucios o inestables"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Ixtapaluca","fecha":"2026-03-25","areas":{"Exterior":3,"Lobby":3.2,"Pasillos":3,"Salones":3,"Baños":3.11,"Jardines":3.25,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":null,"Oficinas":3,"Seguridad":3.6,"Accesibilidad":2.67},"overall":3.09,"redFlags":[{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Tlalpan","fecha":"2026-03-13","areas":{"Exterior":3.17,"Lobby":3.2,"Pasillos":3.17,"Salones":3.11,"Baños":3,"Jardines":3.33,"Cafetería":2.88,"Áreas Dep.":2.5,"Bibliotecas":null,"Oficinas":3.2,"Seguridad":3,"Accesibilidad":2.67},"overall":3.02,"redFlags":[{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Cafetería","col":"Separación de basura","text":"No se realiza separación de la basura, todo se coloca en un solo contenedor"},{"area":"Áreas Dep.","col":"Iluminación funcional","text":"Sin iluminación o con focos quemados/inoperables"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"}]},{"marca":"UTC","plantel":"Puebla","fecha":"2026-03-12","areas":{"Exterior":2.5,"Lobby":3,"Pasillos":3.17,"Salones":3.44,"Baños":3.1,"Jardines":3,"Cafetería":null,"Áreas Dep.":null,"Bibliotecas":null,"Oficinas":3,"Seguridad":2.88,"Accesibilidad":3.67},"overall":3.08,"redFlags":[{"area":"Exterior","col":"Coladeras/Drenajes","text":"Obstruidas, sin tapas o generan malos olores"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"}]},{"marca":"UANE","plantel":"Reynosa","fecha":"2026-03-12","areas":{"Exterior":3.17,"Lobby":3.4,"Pasillos":3.17,"Salones":3.13,"Baños":3,"Jardines":3.33,"Cafetería":3,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":3,"Accesibilidad":3.33},"overall":3.16,"redFlags":[]},{"marca":"UANE","plantel":"Matamoros","fecha":"2026-03-12","areas":{"Exterior":3.33,"Lobby":3.2,"Pasillos":3,"Salones":3,"Baños":3,"Jardines":3,"Cafetería":2.86,"Áreas Dep.":1.5,"Bibliotecas":3,"Oficinas":2.2,"Seguridad":2.5,"Accesibilidad":1.67},"overall":2.69,"redFlags":[{"area":"Cafetería","col":"Separación de basura","text":"No se realiza separación de la basura, todo se coloca en un solo contenedor"},{"area":"Áreas Dep.","col":"Cancha(s) en buen estado (Si aplica)","text":"Superficie muy deteriorada, con grietas, desniveles o áreas inservibles"},{"area":"Áreas Dep.","col":"Iluminación funcional","text":"Sin iluminación o con focos quemados/inoperables"},{"area":"Áreas Dep.","col":"Elementos deportivos completos y bien colocados","text":"Elementos faltantes, rotos o mal instalados"},{"area":"Oficinas","col":"Mobiliario en buen estado (escritorios, sillas, archiveros)","text":"Mobiliario roto, dañado o en mal estado"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Accesibilidad","col":"Opciones de acceso para personas con limitada movilidad","text":"No hay opciones de acceso adecuadas (sin rampas o elevadores)"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UANE","plantel":"Sabinas","fecha":"2026-03-12","areas":{"Exterior":2.83,"Lobby":3,"Pasillos":3,"Salones":2.78,"Baños":2.6,"Jardines":3,"Cafetería":2.63,"Áreas Dep.":2,"Bibliotecas":3,"Oficinas":1.8,"Seguridad":2.13,"Accesibilidad":2.67},"overall":2.62,"redFlags":[{"area":"Salones","col":"Pupitres","text":"Algunos rotos, sucios o inestables"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"Hay dispensador de toallas y/o secador, pero no funcionan/no tienen toallas"},{"area":"Cafetería","col":"Auditorías","text":"No se realizan auditorías de calidad o higiene"},{"area":"Cafetería","col":"Separación de basura","text":"No se realiza separación de la basura, todo se coloca en un solo contenedor"},{"area":"Áreas Dep.","col":"Cancha(s) en buen estado (Si aplica)","text":"Superficie muy deteriorada, con grietas, desniveles o áreas inservibles"},{"area":"Áreas Dep.","col":"Elementos deportivos completos y bien colocados","text":"Elementos faltantes, rotos o mal instalados"},{"area":"Oficinas","col":"Mobiliario en buen estado (escritorios, sillas, archiveros)","text":"Mobiliario roto, dañado o en mal estado"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Seguridad","col":"Revisión y auditoría","text":"No se realizan revisiones ni auditorías de seguridad"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UANE","plantel":"Saltillo","fecha":"2026-03-12","areas":{"Exterior":3.17,"Lobby":2.6,"Pasillos":3,"Salones":2.89,"Baños":2.5,"Jardines":2.75,"Cafetería":2.38,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3,"Seguridad":1,"Accesibilidad":2.67},"overall":2.66,"redFlags":[{"area":"Lobby","col":"Puertas","text":"Puertas rotas, que no cierran/abren"},{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"No hay toallas ni secador"},{"area":"Baños","col":"Limpieza general","text":"Muy sucio, mal olor, manchas o basura"},{"area":"Cafetería","col":"Auditorías","text":"No se realizan auditorías de calidad o higiene"},{"area":"Cafetería","col":"Separación de basura","text":"No se realiza separación de la basura, todo se coloca en un solo contenedor"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Personal de seguridad visible","text":"Personal de seguridad ausente o difícil de localizar"},{"area":"Seguridad","col":"Alarma contra incendio","text":"No existe alarma contra incendio o está inoperativa"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Seguridad","col":"Cámaras de seguridad operativas","text":"Cámaras fuera de servicio o inexistentes"},{"area":"Seguridad","col":"Revisión y auditoría","text":"No se realizan revisiones ni auditorías de seguridad"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UANE","plantel":"Torreón","fecha":"2026-03-12","areas":{"Exterior":2.83,"Lobby":3.2,"Pasillos":2.83,"Salones":2.5,"Baños":2.3,"Jardines":2.75,"Cafetería":2.6,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":1.6,"Seguridad":3,"Accesibilidad":2.33},"overall":2.66,"redFlags":[{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Salones","col":"Proyector (si aplica)","text":"No hay o no funciona"},{"area":"Baños","col":"Funcionalidad de escusados y mingitorios","text":"No funcionan"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"Hay dispensador de toallas y/o secador, pero no funcionan/no tienen toallas"},{"area":"Baños","col":"Limpieza general","text":"Muy sucio, mal olor, manchas o basura"},{"area":"Oficinas","col":"Limpieza general","text":"Sucia, con mal olor, polvo o basura acumulada"},{"area":"Oficinas","col":"Mobiliario en buen estado (escritorios, sillas, archiveros)","text":"Mobiliario roto, dañado o en mal estado"},{"area":"Oficinas","col":"Conectividad eléctrica y de red","text":"Sin acceso a electricidad o red, fallas constantes"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTC","plantel":"Aragón","fecha":"2026-03-12","areas":{"Exterior":3.17,"Lobby":2.6,"Pasillos":2.83,"Salones":3.11,"Baños":2.7,"Jardines":2.75,"Cafetería":3,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.4,"Seguridad":2.5,"Accesibilidad":3.33},"overall":2.95,"redFlags":[{"area":"Lobby","col":"Mobiliario","text":"En mal estado (roto, sucio, inestable)"},{"area":"Salones","col":"Ventilador funcional (si aplica)","text":"No hay ventilador"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"Hay dispensador de toallas y/o secador, pero no funcionan/no tienen toallas"},{"area":"Seguridad","col":"Torniquetes","text":"Torniquetes no instalados o fuera de servicio"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"}]},{"marca":"UANE","plantel":"Piedras Negras","fecha":"2026-03-12","areas":{"Exterior":3.5,"Lobby":3.4,"Pasillos":3.17,"Salones":3.22,"Baños":3.1,"Jardines":3.25,"Cafetería":3.13,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3.2,"Seguridad":2.38,"Accesibilidad":3},"overall":3.11,"redFlags":[{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"}]},{"marca":"UANE","plantel":"Saltillo","fecha":"2026-03-12","areas":{"Exterior":3.17,"Lobby":3,"Pasillos":3,"Salones":2.67,"Baños":2.5,"Jardines":2.75,"Cafetería":2.5,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":3,"Seguridad":2.13,"Accesibilidad":2.67},"overall":2.78,"redFlags":[{"area":"Salones","col":"Control de plumones","text":"No hay plumones disponibles o están en mal estado, inutilizables"},{"area":"Salones","col":"Pupitres","text":"Algunos rotos, sucios o inestables"},{"area":"Baños","col":"Toallas de papel o secador de manos","text":"No hay toallas ni secador"},{"area":"Baños","col":"Limpieza general","text":"Muy sucio, mal olor, manchas o basura"},{"area":"Cafetería","col":"Separación de basura","text":"No se realiza separación de la basura, todo se coloca en un solo contenedor"},{"area":"Seguridad","col":"Huella facial (Si aplica)","text":"No se utiliza el sistema de huella digital"},{"area":"Seguridad","col":"ID Facial (Si aplica)","text":"No hay sistema de identificación facial o está inoperativo"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Seguridad","col":"Revisión y auditoría","text":"No se realizan revisiones ni auditorías de seguridad"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UANE","plantel":"Monclova","fecha":"2026-03-12","areas":{"Exterior":2.83,"Lobby":3,"Pasillos":3,"Salones":2.78,"Baños":2.7,"Jardines":3,"Cafetería":2.63,"Áreas Dep.":3,"Bibliotecas":3,"Oficinas":2.8,"Seguridad":2.75,"Accesibilidad":2.67},"overall":2.85,"redFlags":[{"area":"Exterior","col":"Coladeras/Drenajes","text":"Obstruidas, sin tapas o generan malos olores"},{"area":"Salones","col":"Pupitres","text":"Algunos rotos, sucios o inestables"},{"area":"Baños","col":"Limpieza general","text":"Muy sucio, mal olor, manchas o basura"},{"area":"Cafetería","col":"Personal suficiente","text":"No hay suficiente personal para operar de manera eficiente"},{"area":"Seguridad","col":"Alarma contra sismo","text":"No existe alarma contra sismo o está fuera de servicio"},{"area":"Accesibilidad","col":"Baños adaptados","text":"No hay baños adaptados o accesibles"}]},{"marca":"UTEG","plantel":"Lázaro Cárdenas","fecha":"2026-03-11","areas":{"Exterior":null,"Lobby":null,"Pasillos":null,"Salones":null,"Baños":null,"Jardines":null,"Cafetería":null,"Áreas Dep.":null,"Bibliotecas":null,"Oficinas":null,"Seguridad":null,"Accesibilidad":null},"overall":null,"redFlags":[]}],"lastUpdate":"2026-04-17","totalEvals":71};
+
+const BRAND_PLANTELES = {"UANE": ["Sabinas", "Saltillo", "Torreón", "Monclova", "Piedras Negras", "Reynosa", "Matamoros"], "ULA": ["Valle", "Cuernavaca", "Norte", "Florida"], "UTEG": ["Zapopan", "Lázaro Cárdenas", "Olímpica", "Campus", "Tepatitlán", "Américas", "Pedro Moreno", "Río Nilo", "Tlajomulco"], "UTC": ["Zona Rosa", "Havre", "Coacalco", "Neza", "Toluca", "Atizapán", "Chalco", "Cuautitlán", "Ecatepec", "Toreo", "Iztapalapa", "Ixtapaluca", "Los Reyes", "Tlalpan", "Huehuetoca", "Observatorio", "Tlalnepantla", "Puebla", "Aragón"]};
+
+
+// Canonical name aliases — raw data value → canonical display name
+const PLANTEL_ALIASES = {
+  'campus zapopan': 'Zapopan',
+  'zapopan':        'Zapopan',
+  'norte':          'Norte',
+  'norte (valle dorado + norte)': 'Norte',
+  'lazaro cardenas': 'Lázaro Cárdenas',
+  'lazaro cárdenas': 'Lázaro Cárdenas',
+  'olimpica':        'Olímpica',
+  'tepatitlan':      'Tepatitlán',
+  'americas':        'Américas',
+  'rio nilo':        'Río Nilo',
+  'cuautitlan':     'Cuautitlán',
+  'atizapan':       'Atizapán',
+  'ixtapaluca':     'Ixtapaluca',
+  'iztapalapa':     'Iztapalapa',
+  'tlalnepantla':   'Tlalnepantla',
+  'torreon':        'Torreón',
+  'piedras negras': 'Piedras Negras',
+};
+
+function canonicalPlantel(raw) {
+  if (!raw) return null;
+  const key = norm(raw);
+  return PLANTEL_ALIASES[key] || raw;
+}
+
+const AREAS = ['Exterior','Lobby','Pasillos','Salones','Baños','Jardines','Cafetería','Áreas Dep.','Bibliotecas','Oficinas','Seguridad','Accesibilidad'];
+
+// ═══════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
+
+function riskColor(s){
+  if(s===null)return'#9CA3AF';
+  if(s<1.75)return'#D32F2F';
+  if(s<2.5) return'#E65100';
+  if(s<3.5) return'#2E7D32';
+  return'#1565C0';
+}
+function riskLabel(s){
+  if(s===null)return'N/D';
+  if(s<1.75)return'Alto';
+  if(s<2.5)return'Medio';
+  if(s<3.5)return'Aceptable';
+  return'Perfecto';
+}
+function riskClass(s){
+  if(s===null)return'';
+  if(s<1.75)return'b1';
+  if(s<2.5)return'b2';
+  if(s<3.5)return'b3';
+  return'b4';
+}
+function fmtDate(d){ if(!d)return'—'; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; }
+
+function getEl(id){ return document.getElementById(id); }
+function show(id){ const e=getEl(id); if(e)e.style.display='block'; }
+function hide(id){ const e=getEl(id); if(e)e.style.display='none'; }
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let records = DATA.records;
+let filtered = [...records];
+let charts = {};
+let role = null; // 'public'|'admin'
+let frView = 'marca';
+let isMobile = false;
+
+// ═══════════════════════════════════════
+// SCREEN MANAGEMENT
+// ═══════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = getEl(id);
+  if(el) el.classList.add('active');
+}
+
+// ═══════════════════════════════════════
+// APP OBJECT
+// ═══════════════════════════════════════
+const App = {
+
+  // ── ROLE ──────────────────────────────
+  showRole(){ showScreen('screen-role'); },
+
+  enterPublic(){
+    role='public';
+    getEl('role-chip').textContent='👁️ Público';
+    getEl('btn-admin').style.display='none';
+    showScreen('screen-dash');
+    App.initDash();
+  },
+
+  showPwd(){
+    showScreen('screen-pwd');
+    setTimeout(()=>getEl('pwd-inp').focus(),80);
+  },
+
+  checkPwd(){
+    const val = getEl('pwd-inp').value;
+    const stored = localStorage.getItem('lottus_pwd')||'retencion2026';
+    if(val===stored){
+      getEl('pwd-inp').value='';
+      getEl('pwd-err').textContent='';
+      getEl('pwd-inp').classList.remove('err');
+      role='admin';
+      getEl('role-chip').textContent='🔐 Admin';
+      getEl('btn-admin').style.display='inline-flex';
+      // Admin goes to upload screen if no data, otherwise dashboard
+      if(records.length>0){
+        showScreen('screen-dash');
+        App.initDash();
+      } else {
+        showScreen('screen-upload');
+      }
+    } else {
+      getEl('pwd-inp').classList.add('err');
+      getEl('pwd-err').textContent='Contraseña incorrecta';
+      getEl('pwd-inp').value='';
+      getEl('pwd-inp').focus();
+    }
+  },
+
+  // ── DASHBOARD ─────────────────────────
+  initDash(){
+    // Populate filters
+    const marcas=[...new Set(records.map(r=>r.marca).filter(Boolean))].sort();
+    const fm=getEl('f-marca');
+    fm.innerHTML='<option value="">Todas las marcas</option>';
+    marcas.forEach(m=>fm.innerHTML+=`<option>${m}</option>`);
+
+    const fa=getEl('f-area');
+    // No area filter in this version — kept simple
+
+    App.updatePlantelOpts('');
+
+    // Date range min/max
+    const dates=records.map(r=>r.fecha).filter(Boolean).sort();
+    if(dates.length){
+      ['f-ini','f-fin'].forEach(id=>{
+        getEl(id).min=dates[0];
+        getEl(id).max=dates[dates.length-1];
+      });
+    }
+
+    const lu=DATA.lastUpdate; const [y,mo,d]=lu.split('-');
+    getEl('dash-meta').textContent=`Última actualización: ${d}/${mo}/${y} · ${DATA.totalEvals} evaluaciones`;
+
+    App.applyFilters();
+  },
+
+  updatePlantelOpts(marca){
+    const fp=getEl('f-plantel');
+    const cur=fp.value;
+    fp.innerHTML='<option value="">Todos los planteles</option>';
+    let pts;
+    if(marca && BRAND_PLANTELES[marca]){
+      const inData=new Set(records.filter(r=>r.marca===marca).map(r=>r.plantel).filter(Boolean).map(norm));
+      pts=BRAND_PLANTELES[marca].filter(p=>inData.has(norm(p)));
+      const can=new Set(BRAND_PLANTELES[marca].map(norm));
+      records.filter(r=>r.marca===marca&&r.plantel).forEach(r=>{ if(!can.has(norm(r.plantel))) pts.push(r.plantel); });
+    } else {
+      pts=[...new Set(records.map(r=>r.plantel).filter(Boolean))].sort();
+    }
+    pts.forEach(p=>fp.innerHTML+=`<option value="${p}">${p}</option>`);
+    if([...fp.options].some(o=>o.value===cur)) fp.value=cur;
+  },
+
+  applyFilters(){
+    const marca=getEl('f-marca').value;
+    const plantel=getEl('f-plantel').value;
+    const ini=getEl('f-ini').value;
+    const fin=getEl('f-fin').value;
+
+    App.updatePlantelOpts(marca);
+
+    filtered=records.filter(r=>{
+      if(marca && norm(r.marca)!==norm(marca)) return false;
+      if(plantel && norm(r.plantel)!==norm(plantel)) return false;
+      if(ini && r.fecha && r.fecha<ini) return false;
+      if(fin && r.fecha && r.fecha>fin) return false;
+      return true;
+    });
+
+    // Show comparador only when marca selected
+    getEl('comp-section').style.display = marca ? 'block' : 'none';
+    if(marca){ App._compMarca=marca; App._compPlantel=plantel; App.renderComp(); }
+
+    App.renderAll();
+  },
+
+  clearDates(){
+    getEl('f-ini').value='';
+    getEl('f-fin').value='';
+    App.applyFilters();
+  },
+
+  renderAll(){
+    App.renderKPIs();
+    App.renderDonut();
+    App.renderMarcaBars();
+    App.renderAreaBar();
+    App.renderRadar();
+    App.renderHeatmap();
+    App.renderFR();
+  },
+
+  // ── KPIs ──────────────────────────────
+  renderKPIs(){
+    getEl('k-total').textContent=filtered.length;
+    const all=[];
+    filtered.forEach(r=>Object.values(r.areas).forEach(s=>{ if(s!==null)all.push(s); }));
+    const t=all.length||1;
+    getEl('k-alto').textContent=Math.round(all.filter(s=>s<1.75).length/t*100)+'%';
+    getEl('k-medio').textContent=Math.round(all.filter(s=>s>=1.75&&s<2.5).length/t*100)+'%';
+    getEl('k-acept').textContent=Math.round(all.filter(s=>s>=2.5&&s<3.5).length/t*100)+'%';
+    getEl('k-perf').textContent=Math.round(all.filter(s=>s>=3.5).length/t*100)+'%';
+  },
+
+  // ── CHARTS ────────────────────────────
+  destroyChart(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } },
+
+  renderDonut(){
+    App.destroyChart('donut');
+    const all=[];
+    filtered.forEach(r=>Object.values(r.areas).forEach(s=>{ if(s!==null)all.push(s); }));
+    charts['donut']=new Chart(getEl('ch-donut'),{
+      type:'doughnut',
+      data:{ labels:['Alto','Medio','Aceptable','Perfecto'],
+        datasets:[{data:[all.filter(s=>s<1.75).length,all.filter(s=>s>=1.75&&s<2.5).length,all.filter(s=>s>=2.5&&s<3.5).length,all.filter(s=>s>=3.5).length],
+          backgroundColor:['#D32F2F','#E65100','#2E7D32','#1565C0'],borderWidth:0,hoverOffset:6}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'64%',
+        plugins:{legend:{position:'bottom',labels:{color:'#6B7280',padding:12,font:{size:11}}}}}
+    });
+  },
+
+  renderMarcaBars(){
+    const marcas=[...new Set(filtered.map(r=>r.marca).filter(Boolean))].sort();
+    const container=getEl('marca-bars');
+    if(!marcas.length){ container.innerHTML='<div class="no-data">Sin datos</div>'; return; }
+    const max=4;
+    container.innerHTML=marcas.map(m=>{
+      const recs=filtered.filter(r=>r.marca===m);
+      const all=[];
+      recs.forEach(r=>Object.values(r.areas).forEach(s=>{ if(s!==null)all.push(s); }));
+      const avg=all.length?+(all.reduce((a,b)=>a+b,0)/all.length).toFixed(2):null;
+      const pct=avg?Math.round(avg/max*100):0;
+      const col=riskColor(avg);
+      return `<div class="marca-bar-row">
+        <div class="marca-bar-name">${m}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div>
+        <div class="marca-bar-score" style="color:${col}">${avg??'—'}</div>
+        <div class="marca-bar-lbl">${riskLabel(avg)}</div>
+      </div>`;
+    }).join('');
+  },
+
+  renderAreaBar(){
+    App.destroyChart('areas');
+    const data=AREAS.map(a=>{
+      const sc=filtered.map(r=>r.areas[a]).filter(s=>s!==null);
+      return sc.length?+(sc.reduce((x,y)=>x+y,0)/sc.length).toFixed(2):null;
+    });
+    charts['areas']=new Chart(getEl('ch-areas'),{
+      type:'bar',
+      data:{ labels:AREAS, datasets:[{label:'Promedio',data,backgroundColor:data.map(d=>riskColor(d)),borderRadius:5,borderSkipped:false}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+        scales:{x:{min:0,max:4,ticks:{color:'#6B7280'},grid:{color:'#DDE1EF'}},
+          y:{ticks:{color:'#6B7280',font:{size:10}},grid:{display:false}}},
+        plugins:{legend:{display:false}}}
+    });
+  },
+
+  renderRadar(){
+    App.destroyChart('radar');
+    const marcas=[...new Set(filtered.map(r=>r.marca).filter(Boolean))].sort();
+    const pal=['#4338CA','#E65100','#2E7D32','#D32F2F','#1565C0'];
+    const datasets=marcas.map((m,i)=>{
+      const recs=filtered.filter(r=>r.marca===m);
+      const data=AREAS.map(a=>{
+        const sc=recs.map(r=>r.areas[a]).filter(s=>s!==null);
+        return sc.length?+(sc.reduce((x,y)=>x+y,0)/sc.length).toFixed(2):0;
+      });
+      return{label:m,data,backgroundColor:pal[i%pal.length]+'22',borderColor:pal[i%pal.length],pointBackgroundColor:pal[i%pal.length],borderWidth:2,pointRadius:3};
+    });
+    charts['radar']=new Chart(getEl('ch-radar'),{
+      type:'radar',
+      data:{labels:AREAS,datasets},
+      options:{responsive:true,maintainAspectRatio:false,
+        scales:{r:{min:0,max:4,ticks:{stepSize:1,color:'#6B7280',backdropColor:'transparent',font:{size:8}},grid:{color:'#DDE1EF'},pointLabels:{color:'#6B7280',font:{size:8}}}},
+        plugins:{legend:{labels:{color:'#6B7280',font:{size:10},padding:8}}}}
+    });
+  },
+
+  // ── HEATMAP ───────────────────────────
+  buildHeatData(recs){
+    const pd={};
+    recs.forEach(r=>{
+      const k=r.plantel||'?';
+      if(!pd[k])pd[k]={areas:{},all:[]};
+      AREAS.forEach(a=>{ if(r.areas[a]!==null){ if(!pd[k].areas[a])pd[k].areas[a]=[]; pd[k].areas[a].push(r.areas[a]); }});
+      if(r.overall!==null)pd[k].all.push(r.overall);
+    });
+    const res={};
+    for(const[p,d]of Object.entries(pd)){
+      res[p]={areas:{},overall:null};
+      AREAS.forEach(a=>{ const sc=d.areas[a]||[]; res[p].areas[a]=sc.length?+(sc.reduce((x,y)=>x+y,0)/sc.length).toFixed(1):null; });
+      res[p].overall=d.all.length?+(d.all.reduce((x,y)=>x+y,0)/d.all.length).toFixed(1):null;
+    }
+    return res;
+  },
+
+  fillHeatTable(headId,bodyId,data){
+    const head=getEl(headId), body=getEl(bodyId);
+    if(!head||!body)return;
+    head.innerHTML='<tr><th>Plantel</th>'+AREAS.map(a=>`<th>${a}</th>`).join('')+'<th>General</th></tr>';
+    if(!Object.keys(data).length){ body.innerHTML=`<tr><td colspan="${AREAS.length+2}" class="no-data">Sin datos</td></tr>`; return; }
+    body.innerHTML=Object.entries(data).map(([p,d])=>{
+      const cells=AREAS.map(a=>{ const v=d.areas[a]; return `<td><span class="badge ${riskClass(v)}">${v??'—'}</span></td>`; }).join('');
+      return `<tr><td style="font-weight:700">${p}</td>${cells}<td><span class="badge ${riskClass(d.overall)}" style="font-weight:700">${d.overall??'—'}</span></td></tr>`;
+    }).join('');
+  },
+
+  renderHeatmap(){ App.fillHeatTable('hm-head','hm-body',App.buildHeatData(filtered)); },
+
+  // ── FOCOS ROJOS ───────────────────────
+  setFR(v){
+    frView=v;
+    ['marca','plantel','area','detalle'].forEach(x=>{
+      getEl('fr-btn-'+x).classList.toggle('on',x===v);
+    });
+    App.renderFR();
+  },
+
+  renderFR(){
+    const flags=[];
+    filtered.forEach(r=>r.redFlags.forEach(f=>flags.push({...f,marca:r.marca,plantel:r.plantel,fecha:r.fecha})));
+
+    const maf=new Set(flags.map(f=>f.marca)).size;
+    const plf=new Set(flags.map(f=>f.marca+'|'+f.plantel)).size;
+    const arf=new Set(flags.map(f=>f.area)).size;
+
+    getEl('fr-kpis').innerHTML=[
+      {n:flags.length,l:'Total focos'},{n:maf,l:'Marcas'},{n:plf,l:'Planteles'},{n:arf,l:'Áreas'}
+    ].map(k=>`<div class="fr-mini"><div class="fr-mini-n">${k.n}</div><div class="fr-mini-l">${k.l}</div></div>`).join('');
+
+    const view=getEl('fr-view');
+    if(frView==='marca') view.innerHTML=App.frMarca(flags);
+    else if(frView==='plantel') view.innerHTML=App.frBar(flags,'plantel');
+    else if(frView==='area') view.innerHTML=App.frArea(flags);
+    else view.innerHTML=App.frDetalle(flags);
+  },
+
+  frMarca(flags){
+    const marcas=[...new Set(flags.map(f=>f.marca))].sort();
+    const mx=Math.max(...marcas.map(m=>flags.filter(f=>f.marca===m).length),1);
+    return '<div class="fr-grid">'+marcas.map(m=>{
+      const fl=flags.filter(f=>f.marca===m);
+      const by={};
+      fl.forEach(f=>by[f.area]=(by[f.area]||0)+1);
+      const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,4);
+      const pct=Math.round(fl.length/mx*100);
+      return `<div class="fr-card">
+        <div class="fr-brand">${m}</div>
+        <div class="fr-stat"><span>Total focos</span><span class="fr-val">${fl.length}</span></div>
+        <div style="height:5px;background:var(--surface2);border-radius:3px;margin:.5rem 0;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--c1);border-radius:3px"></div></div>
+        <div style="font-size:.67rem;color:var(--muted);margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.05em">Áreas críticas</div>
+        ${top.map(([a,c])=>`<div class="fr-stat"><span>${a}</span><span class="fr-val">${c}</span></div>`).join('')}
+      </div>`;
+    }).join('')+'</div>';
+  },
+
+  frBar(flags,by){
+    const counts={};
+    flags.forEach(f=>{ const k=by==='plantel'?`${f.marca} · ${f.plantel||'?'}`:f[by]; counts[k]=(counts[k]||0)+1; });
+    const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+    const mx=sorted[0]?.[1]||1;
+    return '<div>'+sorted.map(([l,c])=>`
+      <div class="fr-bar-row">
+        <div class="fr-blbl" title="${l}">${l}</div>
+        <div class="fr-btrack"><div class="fr-bfill" style="width:${Math.round(c/mx*100)}%"></div></div>
+        <div class="fr-bnum">${c}</div>
+      </div>`).join('')+'</div>';
+  },
+
+  frArea(flags){
+    const by={};
+    flags.forEach(f=>{ if(!by[f.area])by[f.area]=[]; by[f.area].push(f); });
+    const sorted=Object.entries(by).sort((a,b)=>b[1].length-a[1].length);
+    return '<div class="fr-area-grid">'+sorted.map(([area,fl])=>{
+      const seen=new Set();
+      const issues=fl.filter(f=>{ const k=f.text.substring(0,40); if(seen.has(k))return false; seen.add(k); return true; }).slice(0,5);
+      return `<div class="fr-acard">
+        <div class="fr-ahdr"><span class="fr-aname">📍 ${area}</span><span class="fr-pill">${fl.length}</span></div>
+        ${issues.map(f=>`<div class="fr-irow"><span class="fr-itag">${f.marca}${f.plantel?' · '+f.plantel:''}</span><span>${f.text}</span></div>`).join('')}
+        ${fl.length>5?`<div style="font-size:.68rem;color:var(--muted);padding-top:.3rem">+${fl.length-5} más</div>`:''}
+      </div>`;
+    }).join('')+'</div>';
+  },
+
+  frDetalle(flags){
+    if(!flags.length)return'<div class="no-data">Sin focos rojos</div>';
+    return`<div class="hmwrap"><table class="hm">
+      <thead><tr><th>Marca</th><th>Plantel</th><th>Área</th><th>Aspecto</th><th>Hallazgo</th><th>Fecha</th></tr></thead>
+      <tbody>${flags.map(f=>`<tr>
+        <td style="font-weight:700">${f.marca||'—'}</td>
+        <td>${f.plantel||'—'}</td>
+        <td><span class="badge b1">${f.area}</span></td>
+        <td style="color:var(--muted);font-size:.7rem">${f.col}</td>
+        <td style="font-size:.75rem;max-width:280px">${f.text}</td>
+        <td style="color:var(--muted);font-size:.7rem">${fmtDate(f.fecha)}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  },
+
+  // ── COMPARADOR ────────────────────────
+  _compMarca:'', _compPlantel:'',
+
+  filterComp(s){
+    const ini=getEl('c'+s+'-ini').value;
+    const fin=getEl('c'+s+'-fin').value;
+    let r=records.filter(x=>norm(x.marca)===norm(App._compMarca));
+    if(App._compPlantel) r=r.filter(x=>norm(x.plantel)===norm(App._compPlantel));
+    if(ini) r=r.filter(x=>x.fecha&&x.fecha>=ini);
+    if(fin) r=r.filter(x=>x.fecha&&x.fecha<=fin);
+    return r;
+  },
+
+  renderComp(){
+    const ra=App.filterComp('a'), rb=App.filterComp('b');
+    const da=App.buildHeatData(ra), db=App.buildHeatData(rb);
+    getEl('comp-a-cnt').textContent=ra.length+' eval.';
+    getEl('comp-b-cnt').textContent=rb.length+' eval.';
+    App.fillHeatTable('ca-head','ca-body',da);
+    App.fillHeatTable('cb-head','cb-body',db);
+
+    const hasA=Object.keys(da).length>0, hasB=Object.keys(db).length>0;
+    if(!hasA||!hasB){ hide('delta-section'); return; }
+
+    show('delta-section');
+    const all=[...new Set([...Object.keys(da),...Object.keys(db)])].sort();
+    const head=getEl('delta-head'), body=getEl('delta-body');
+    head.innerHTML='<tr><th>Plantel</th>'+AREAS.map(a=>`<th>${a}</th>`).join('')+'<th>General</th></tr>';
+    body.innerHTML=all.map(p=>{
+      const A=da[p]||null, B=db[p]||null;
+      const cells=AREAS.map(a=>{
+        const va=A?A.areas[a]:null, vb=B?B.areas[a]:null;
+        return `<td style="text-align:center">${App.deltaBadge(va,vb)}</td>`;
+      }).join('');
+      return `<tr><td style="font-weight:700">${p}</td>${cells}<td style="text-align:center">${App.deltaBadge(A?A.overall:null,B?B.overall:null)}</td></tr>`;
+    }).join('');
+  },
+
+  deltaBadge(a,b){
+    if(a===null||b===null)return'<span style="color:var(--muted);font-size:.68rem">—</span>';
+    const d=+(b-a).toFixed(1);
+    if(d>0)return`<span class="delta-badge du">▲ +${d}</span>`;
+    if(d<0)return`<span class="delta-badge dd">▼ ${d}</span>`;
+    return`<span class="delta-badge ds">= 0</span>`;
+  },
+
+  clearComp(s){
+    getEl('c'+s+'-ini').value='';
+    getEl('c'+s+'-fin').value='';
+    App.renderComp();
+  },
+
+  // ── VIEW TOGGLE ───────────────────────
+  toggleView(){
+    isMobile=!isMobile;
+    document.body.classList.toggle('mob',isMobile);
+    getEl('btn-view').textContent=isMobile?'🖥️ Escritorio':'📱 Móvil';
+    Object.values(charts).forEach(c=>c&&c.resize&&c.resize());
+  },
+
+  // ── ADMIN DRAWER ──────────────────────
+  openDrawer(){
+    getEl('admin-drawer').classList.add('open');
+    App.populateWA();
+  },
+  closeDrawer(){ getEl('admin-drawer').classList.remove('open'); },
+
+  drTab(t){
+    ['datos','upload','wa','cfg'].forEach(x=>{
+      const el=getEl('dr-'+x); if(el) el.style.display=x===t?'block':'none';
+    });
+    document.querySelectorAll('.dr-tab').forEach((btn,i)=>{
+      btn.classList.toggle('on',['datos','upload','wa','cfg'][i]===t);
+    });
+    if(t==='wa')App.populateWA();
+  },
+
+  // ── ADMIN FILE UPLOAD ─────────────────
+  handleAdminFile(file, fromUploadTab=false){
+    const msg=getEl('amsg'), info=getEl('ainfo');
+    if(msg) msg.className='dr-msg';
+
+    // Show progress if from upload tab
+    if(fromUploadTab){
+      const prog=getEl('up-progress'), bar=getEl('up-bar'), status=getEl('up-status');
+      const summ=getEl('up-summary'), err=getEl('up-err');
+      if(prog){ prog.style.display='block'; err.style.display='none'; summ.style.display='none'; }
+      if(bar) bar.style.width='30%';
+      if(status) status.textContent='Leyendo archivo...';
+    }
+
+    const reader=new FileReader();
+    reader.onload=e=>{
+      try{
+        if(fromUploadTab){
+          const bar=getEl('up-bar'), status=getEl('up-status');
+          if(bar) bar.style.width='60%';
+          if(status) status.textContent='Procesando registros...';
+        }
+
+        const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const rows=XLSX.utils.sheet_to_json(ws,{defval:null});
+        records=App.buildRecords(rows);
+        filtered=[...records];
+        App.initDash();
+        showScreen('screen-dash');
+        App.populateWA();
+
+        if(fromUploadTab){
+          const bar=getEl('up-bar'), status=getEl('up-status');
+          if(bar) bar.style.width='100%';
+          if(status) status.textContent='¡Listo!';
+          setTimeout(()=>{ const p=getEl('up-progress'); if(p)p.style.display='none'; },600);
+
+          // Build summary
+          const dates=records.map(r=>r.fecha).filter(Boolean).sort();
+          const marcas=[...new Set(records.map(r=>r.marca).filter(Boolean))];
+          const planteles=new Set(records.map(r=>r.plantel).filter(Boolean));
+          const focos=records.reduce((s,r)=>s+r.redFlags.length,0);
+          const rangoFechas=dates.length?(dates.length===1?fmtDate(dates[0]):`${fmtDate(dates[0])} – ${fmtDate(dates[dates.length-1])}`):'—';
+
+          getEl('up-total').textContent=records.length;
+          getEl('up-planteles').textContent=planteles.size;
+          getEl('up-focos').textContent=focos;
+          getEl('up-fechas').textContent=rangoFechas;
+          getEl('up-filename').textContent=file.name;
+          getEl('up-marcas').innerHTML=marcas.map(m=>`<span style="background:rgba(67,56,202,.1);color:var(--accent);border-radius:20px;padding:.15rem .6rem;font-size:.72rem;font-weight:700">${m}</span>`).join('');
+          getEl('up-summary').style.display='block';
+        } else {
+          if(msg){ msg.textContent=`✅ ${records.length} registros cargados.`; msg.className='dr-msg ok'; }
+          if(info) info.textContent=`Archivo: ${file.name}`;
+        }
+      }catch(err){
+        if(fromUploadTab){
+          const e2=getEl('up-err'); const p=getEl('up-progress');
+          if(p)p.style.display='none';
+          if(e2){ e2.textContent='❌ Error: '+err.message; e2.className='dr-msg err'; e2.style.display='block'; }
+        } else {
+          if(msg){ msg.textContent='❌ Error: '+err.message; msg.className='dr-msg err'; }
+        }
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  },
+
+  buildRecords(rows){
+    const MARCA_COL='Selecciona la marca a la que harás la evaluación';
+    const BRAND_COLS={
+      'UTC':'UTC Selecciona el plantel en el que realizarás la evaluación',
+      'ULA':'ULA Selecciona el plantel en el que realizarás la evaluación',
+      'UANE':'UANE Selecciona el plantel en el que realizarás la evaluación',
+      'UTEG':'UTEG Selecciona el plantel en el que realizarás la evaluación',
+    };
+    const AREA_COLS={
+      'Exterior':['Exterior del edificio - Ventanas','Exterior del edificio - Limpieza general','Exterior del edificio - Coladeras/Drenajes','Exterior del edificio - Pintura de la fachada','Exterior del edificio - Logos de la marca','Exterior del edificio - Grietas en la pared'],
+      'Lobby':['Acceso/Lobby principal - Limpieza','Acceso/Lobby principal - Basurero presente','Acceso/Lobby principal - Mobiliario','Acceso/Lobby principal - Puertas','Acceso/Lobby principal - Piso'],
+      'Pasillos':['Pasillos - Iluminación funcional','Pasillos - Limpieza general','Pasillos - Pintura','Pasillos - Señalización visible y clara (salida de emergencia, aulas, baños, etc.)','Pasillos - Piso en buen estado y sin obstáculos','Pasillos - Grietas en las paredes'],
+      'Salones':['Salones - Iluminación','Salones - Ventanas','Salones - Pizarrones','Salones - Control de plumones','Salones - Limpieza general','Salones - Ventilador funcional (si aplica)','Salones - Grietas en la pared','Salones - Pupitres','Salones - Proyector (si aplica)'],
+      'Baños':['Baños - Funcionalidad de escusados y mingitorios','Baños - Papel higiénico disponible','Baños - Toallas de papel o secador de manos','Baños - Agua','Baños - Basurero presente','Baños - Iluminación','Baños - Limpieza general','Baños - Tasa','Baños - Puerta por cajón','Baños - Espejos limpios y en buen estado'],
+      'Jardines':['Jardines/ Áreas comunes - Jardines','Jardines/ Áreas comunes - Bancas o mobiliario exterior limpio y funcional (si aplica)','Jardines/ Áreas comunes - Limpieza','Jardines/ Áreas comunes - Fuentes (si aplica)'],
+      'Cafetería':['7. Cafetería - Áreas de preparación de comida','7. Cafetería - Mesas y sillas','7. Cafetería - Basurero presente','7. Cafetería - Limpieza general','7. Cafetería - Auditorías','7. Cafetería - Calidad de agua','7. Cafetería - Separación de basura','7. Cafetería - Personal suficiente'],
+      'Áreas Dep.':['8. Áreas deportivas - Cancha(s) en buen estado (Si aplica)','8. Áreas deportivas - Iluminación funcional','8. Áreas deportivas - Elementos deportivos completos y bien colocados','8. Áreas deportivas - Limpieza general del área'],
+      'Bibliotecas':['9. Bibliotecas - Limpieza general','9. Bibliotecas - Áreas de lectura','9. Bibliotecas - Acceso'],
+      'Oficinas':['10. Oficinas administrativas - Equipos funcionales (computadoras, impresoras, teléfonos)','10. Oficinas administrativas - Limpieza general','10. Oficinas administrativas - Grietas en las paredes','10. Oficinas administrativas - Mobiliario en buen estado (escritorios, sillas, archiveros)','10. Oficinas administrativas - Conectividad eléctrica y de red'],
+      'Seguridad':['11. Seguridad - Torniquetes','11. Seguridad - Huella facial (Si aplica)','11. Seguridad - ID Facial (Si aplica)','11. Seguridad - Personal de seguridad visible','11. Seguridad - Alarma contra incendio','11. Seguridad - Alarma contra sismo','11. Seguridad - Cámaras de seguridad operativas','11. Seguridad - Revisión y auditoría'],
+      'Accesibilidad':['12. Accesibilidad - Opciones de acceso para personas con limitada movilidad','12. Accesibilidad - Puertas de acceso amplias','12. Accesibilidad - Baños adaptados'],
+    };
+    const HIGH=['roto','rotas','sin funcionar','no funciona','no hay agua','no hay ningún','no existe alarma','inoperativ','fuera de servicio','sucia, con mal olor','basura acumulada','muy sucio','grietas grandes','inutilizables','no se realiza','sin instalación','no instalado','inexistent','sin tasa','obstruidas, sin tapas','colapso','sin pintura/huecos','sin iluminación o con focos quemados','superficie muy deteriorada','puertas rotas','no se utiliza el sistema','sin mantenimiento, maleza','sin acceso a electricidad','torniquetes no instalados','personal de seguridad ausente','no se realizan revisiones','no hay baños adaptados','no existen dispensadores','no existe una sala de lactancia','no hay impermeabilización','no hay logos','no hay ningún cartel','no hay plumones disponibles o están en mal estado, inutilizables','no hay señalización o está ilegible','no hay toallas ni secador','no hay ventilador','sin mantenimiento','no hay opciones de acceso adecuadas','no hay suficiente personal','no hay espejos'];
+    const MED=['grietas medianas','funcionan pero están tapados','lleno o en mal estado','lleno o sucio','deficiente','irregular','parcialmente obstruidas','intermitente','fallas o problemas frecuentes','mal estado','desgastado','insuficiente, lo que afecta','auditorías irregulares','revisiones irregulares','poco confiable','no siempre funcional','falta de iluminación por varios','funcionan correctamente con fugas','equipos funcionales, pero con fallas','conectividad intermitente','sistema de huella digital en mal estado','cámaras operativas pero con fallas','separación mínima'];
+    const PERF=['perfecto estado','impecable','perfectas','excelente estado','sin grietas visibles','completamente limpias','completamente funcional','completamente operativo','todos en buen estado','limpieza general impecable','completamente adaptado','funciona correctamente y sin fallas'];
+    function risk(t){
+      if(!t||String(t).trim()===''||String(t)==='null')return null;
+      const s=String(t).toLowerCase();
+      for(const k of HIGH)if(s.includes(k))return 1;
+      for(const k of MED)if(s.includes(k))return 2;
+      for(const k of PERF)if(s.includes(k))return 4;
+      if(['detalles menores','algunos detalles','aceptable','pequeñas imperfecciones','grietas menores','funciona con detalles'].some(k=>s.includes(k)))return 3;
+      return 3;
+    }
+    return rows.map(row=>{
+      const marca=String(row[MARCA_COL]||'');
+      let plantel=null;
+      for(const[m,col]of Object.entries(BRAND_COLS)){ if(row[col]&&String(row[col]).trim()){plantel=String(row[col]).trim();break;} }
+      const submitDate=row['Submit Date (UTC)'];
+      if(!submitDate||String(submitDate).trim()===''||String(submitDate)==='null') return null; // skip incomplete
+      const fecha=String(submitDate).substring(0,10);
+      if(plantel) plantel=canonicalPlantel(plantel);
+      const areas={}, redFlags=[];
+      for(const[area,cols]of Object.entries(AREA_COLS)){
+        const sc=[];
+        for(const c of cols){ const v=risk(row[c]); if(v!==null){ sc.push(v); if(v===1&&row[c]) redFlags.push({area,col:c.split(' - ').pop(),text:String(row[c])}); }}
+        areas[area]=sc.length?+(sc.reduce((a,b)=>a+b,0)/sc.length).toFixed(2):null;
+      }
+      const all=Object.values(areas).filter(s=>s!==null);
+      const overall=all.length?+(all.reduce((a,b)=>a+b,0)/all.length).toFixed(2):null;
+      return{marca,plantel,fecha,areas,overall,redFlags};
+    }).filter(r=>r!==null);
+  },
+
+  // ── WHATSAPP REPORT ───────────────────
+  populateWA(){
+    const fechas=[...new Set(records.map(r=>r.fecha).filter(Boolean))].sort().reverse();
+    const marcas=[...new Set(records.map(r=>r.marca).filter(Boolean))].sort();
+
+    // Quick date chips — one per unique date in data
+    const qd=getEl('wa-quick-dates');
+    if(qd){
+      qd.innerHTML=fechas.map(f=>{
+        const[y,m,d]=f.split('-');
+        return `<button onclick="App.setWADate('${f}')" style="padding:.22rem .6rem;border-radius:20px;font-size:.68rem;font-weight:600;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">${d}/${m}/${y}</button>`;
+      }).join('');
+    }
+
+    const ms=getEl('wa-marca');
+    ms.innerHTML='<option value="">Todas las marcas</option>';
+    marcas.forEach(m=>ms.innerHTML+=`<option>${m}</option>`);
+
+    // Auto-set to latest date
+    if(fechas.length){
+      const ini=getEl('wa-ini'), fin=getEl('wa-fin');
+      if(ini&&!ini.value) ini.value=fechas[0];
+      if(fin&&!fin.value) fin.value=fechas[0];
+      App.buildWA();
+    }
+  },
+
+  setWADate(f){
+    const ini=getEl('wa-ini'), fin=getEl('wa-fin');
+    if(ini) ini.value=f;
+    if(fin) fin.value=f;
+    App.buildWA();
+  },
+
+  buildWA(){
+    const ini=getEl('wa-ini').value;
+    const fin=getEl('wa-fin').value;
+    const marca=getEl('wa-marca').value;
+    const out=getEl('wa-out');
+    if(!ini&&!fin){ out.style.display='none'; return; }
+
+    // Filter responses in range
+    let respAll=records.filter(r=>{
+      if(!r.fecha) return false;
+      if(ini && r.fecha<ini) return false;
+      if(fin && r.fecha>fin) return false;
+      return true;
+    });
+    if(marca) respAll=respAll.filter(r=>norm(r.marca)===norm(marca));
+
+    // Deduplicate: one entry per marca+plantel combo (keep latest)
+    const seen=new Map();
+    respAll.forEach(r=>{
+      const k=norm(r.marca)+'|'+norm(r.plantel||'');
+      if(!seen.has(k)||r.fecha>seen.get(k).fecha) seen.set(k,r);
+    });
+    const resp=[...seen.values()];
+
+    const scope=marca?[marca]:Object.keys(BRAND_PLANTELES);
+    const expected=[];
+    scope.forEach(m=>(BRAND_PLANTELES[m]||[]).forEach(p=>expected.push({marca:m,plantel:p})));
+
+    const doneKeys=new Set(resp.map(r=>norm(r.marca)+'|'+norm(r.plantel||'')));
+
+    // Build date label
+    const iniF=ini?fmtDate(ini):'';
+    const finF=fin?fmtDate(fin):'';
+    const dateLabel=ini===fin||!fin?iniF:`${iniF} al ${finF}`;
+
+    // Time
+    const now=new Date();
+    const hh=now.getHours(), mm=String(now.getMinutes()).padStart(2,'0');
+    const ampm=hh>=12?'PM':'AM';
+    const h12=String(hh%12||12).padStart(2,'0');
+    const timeLabel=`${h12}:${mm} ${ampm}`;
+
+    // Total expected
+    const totalExp=expected.length;
+    const totalDone=new Set(resp.map(r=>norm(r.marca)+'|'+norm(r.plantel||''))).size;
+    const pct=totalExp?Math.round(totalDone/totalExp*100):0;
+
+    // Progress bar (12 chars wide)
+    function progBar(done,total){
+      if(!total)return'░'.repeat(10);
+      const filled=Math.round(done/total*10);
+      return '█'.repeat(filled)+'░'.repeat(10-filled);
+    }
+    function colorEmoji(p){ return p===100?'🟢':p>=50?'🟡':'🔴'; }
+
+    let lines=[];
+    lines.push(`📋 *REPORTE DE RONDAS — INFRAESTRUCTURA*`);
+    lines.push(`📅 ${dateLabel}   🕐 ${timeLabel}`);
+    lines.push(`${'─'.repeat(38)}`);
+    lines.push(`🟡 *AVANCE GENERAL*`);
+    lines.push(`   ${progBar(totalDone,totalExp)}  ${pct}%`);
+    lines.push(`   ${totalDone} de ${totalExp} planteles`);
+    lines.push('');
+
+    // Per brand
+    scope.forEach(m=>{
+      const mExp=(BRAND_PLANTELES[m]||[]);
+      const mDone=resp.filter(r=>norm(r.marca)===norm(m));
+      const mDoneKeys=new Set(mDone.map(r=>norm(r.plantel||'')));
+      const mPct=mExp.length?Math.round(mDoneKeys.size/mExp.length*100):0;
+      const mRespondedPlanteles=mExp.filter(p=>mDoneKeys.has(norm(p)));
+      const mPending=mExp.filter(p=>!mDoneKeys.has(norm(p)));
+
+      lines.push(`${colorEmoji(mPct)} *${m}*   ${progBar(mDoneKeys.size,mExp.length)}  ${mPct}%  (${mDoneKeys.size}/${mExp.length})`);
+
+      if(mRespondedPlanteles.length){
+        lines.push(`   ✅ ${mRespondedPlanteles.join('  ·  ')}`);
+      }
+      if(mPending.length && mPct<100){
+        lines.push(`   ⏳ Pendientes: ${mPending.join('  ·  ')}`);
+      }
+      if(mDoneKeys.size===0){
+        lines.push(`   Sin respuestas aún`);
+      }
+      lines.push('');
+    });
+
+    lines.push(`${'─'.repeat(38)}`);
+    lines.push(`_Generado desde Dashboard LOTTUS_`);
+
+    const msg=lines.join('\n');
+    getEl('wa-text').textContent=msg;
+    out.style.display='block';
+  },
+
+  copyWA(){
+    const text=getEl('wa-text').textContent;
+    navigator.clipboard.writeText(text).then(()=>{
+      const btn=document.querySelector('.wa-btn');
+      btn.textContent='✅ ¡Copiado!';
+      setTimeout(()=>btn.textContent='📋 Copiar para WhatsApp',2000);
+    });
+  },
+
+  // ── CHANGE PASSWORD ───────────────────
+  changePwd(){
+    const cur=getEl('cfg-cur').value, nw=getEl('cfg-new').value, cf=getEl('cfg-cfm').value;
+    const msg=getEl('cfg-msg');
+    msg.className='dr-msg';
+    const stored=localStorage.getItem('lottus_pwd')||'retencion2026';
+    if(cur!==stored){ msg.textContent='❌ Contraseña actual incorrecta'; msg.className='dr-msg err'; return; }
+    if(nw.length<6){ msg.textContent='❌ Mínimo 6 caracteres'; msg.className='dr-msg err'; return; }
+    if(nw!==cf){ msg.textContent='❌ Las contraseñas no coinciden'; msg.className='dr-msg err'; return; }
+    localStorage.setItem('lottus_pwd',nw);
+    msg.textContent='✅ Contraseña actualizada';
+    msg.className='dr-msg ok';
+    getEl('cfg-cur').value=''; getEl('cfg-new').value=''; getEl('cfg-cfm').value='';
+  },
+
+  // ── DOWNLOAD UPDATED HTML ─────────────────────────────────────────────
+  downloadUpdatedHTML(){
+    const btn = getEl('btn-download-html');
+    btn.textContent = '⏳ Generando...';
+    btn.disabled = true;
+
+    try {
+      // Build updated DATA object from current in-memory records
+      const dates = records.map(r=>r.fecha).filter(Boolean).sort();
+      const lastUpdate = dates.length ? dates[dates.length-1] : 'N/D';
+      const newData = { records, lastUpdate, totalEvals: records.length };
+      const newDataJS = 'const DATA = ' + JSON.stringify(newData) + ';';
+
+      // Fetch the ORIGINAL source HTML from the server (not the live DOM)
+      // This guarantees we get a clean file, not the current runtime state
+      fetch(window.location.href)
+        .then(r => r.text())
+        .then(sourceHTML => {
+          // Replace only the DATA constant in the clean source
+          const updated = sourceHTML.replace(/const DATA = \{[\s\S]*?\};/, newDataJS);
+
+          const blob = new Blob([updated], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          const today = new Date();
+          const dd = String(today.getDate()).padStart(2,'0');
+          const mm = String(today.getMonth()+1).padStart(2,'0');
+          const yyyy = today.getFullYear();
+          a.download = `LOTTUS_dashboard_${yyyy}${mm}${dd}.html`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+
+          btn.textContent = '✅ Descargado';
+          btn.style.background = '#1565C0';
+          setTimeout(()=>{
+            btn.textContent = '⬇ Descargar HTML actualizado';
+            btn.style.background = '#2E7D32';
+            btn.disabled = false;
+          }, 3000);
+        })
+        .catch(err => {
+          // Fallback: if fetch fails (e.g. opened as local file),
+          // use the original source stored at page load time
+          if(window._originalSource) {
+            const updated = window._originalSource.replace(/const DATA = \{[\s\S]*?\};/, newDataJS);
+            const blob = new Blob([updated], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const today = new Date();
+            const dd = String(today.getDate()).padStart(2,'0');
+            const mm = String(today.getMonth()+1).padStart(2,'0');
+            const yyyy = today.getFullYear();
+            a.download = `LOTTUS_dashboard_${yyyy}${mm}${dd}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            btn.textContent = '✅ Descargado';
+            btn.style.background = '#1565C0';
+            setTimeout(()=>{
+              btn.textContent = '⬇ Descargar HTML actualizado';
+              btn.style.background = '#2E7D32';
+              btn.disabled = false;
+            }, 3000);
+          } else {
+            throw err;
+          }
+        });
+
+    } catch(err) {
+      btn.textContent = '❌ Error: ' + err.message;
+      btn.disabled = false;
+      console.error(err);
+    }
+  },
+
+};
+
+// ═══════════════════════════════════════
+// BOOT — bind events after DOM ready
+// ═══════════════════════════════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  // Responsive
+  const mq=window.matchMedia('(max-width:768px)');
+  isMobile=mq.matches;
+  if(isMobile){ document.body.classList.add('mob'); getEl('btn-view').textContent='🖥️ Escritorio'; }
+  mq.addEventListener('change',e=>{ isMobile=e.matches; document.body.classList.toggle('mob',isMobile); getEl('btn-view').textContent=isMobile?'🖥️ Escritorio':'📱 Móvil'; Object.values(charts).forEach(c=>c&&c.resize&&c.resize()); });
+
+  // Main drop zone
+  const dz=getEl('main-drop'), fi=getEl('main-file'), ls=getEl('main-strip');
+  if(dz){
+    dz.addEventListener('dragover',e=>{ e.preventDefault(); dz.classList.add('over'); });
+    dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+    dz.addEventListener('drop',e=>{ e.preventDefault(); dz.classList.remove('over'); if(e.dataTransfer.files[0]){ if(ls)ls.style.display='block'; App.handleAdminFile(e.dataTransfer.files[0]); }});
+  }
+  if(fi) fi.addEventListener('change',e=>{ if(e.target.files[0]){ if(ls)ls.style.display='block'; App.handleAdminFile(e.target.files[0]); }});
+
+  // Admin drop zone (tab: datos)
+  const adz=getEl('adrop'), af=getEl('afile');
+  if(adz){
+    adz.addEventListener('dragover',e=>{ e.preventDefault(); adz.classList.add('over'); });
+    adz.addEventListener('dragleave',()=>adz.classList.remove('over'));
+    adz.addEventListener('drop',e=>{ e.preventDefault(); adz.classList.remove('over'); if(e.dataTransfer.files[0])App.handleAdminFile(e.dataTransfer.files[0],false); });
+  }
+  if(af) af.addEventListener('change',e=>{ if(e.target.files[0])App.handleAdminFile(e.target.files[0],false); });
+
+  // Admin drop zone 2 (tab: upload)
+  const adz2=getEl('adrop2'), af2=getEl('afile2');
+  if(adz2){
+    adz2.addEventListener('dragover',e=>{ e.preventDefault(); adz2.classList.add('over'); });
+    adz2.addEventListener('dragleave',()=>adz2.classList.remove('over'));
+    adz2.addEventListener('drop',e=>{ e.preventDefault(); adz2.classList.remove('over'); if(e.dataTransfer.files[0])App.handleAdminFile(e.dataTransfer.files[0],true); });
+  }
+  if(af2) af2.addEventListener('change',e=>{ if(e.target.files[0])App.handleAdminFile(e.target.files[0],true); });
+
+  // Start on role screen
+  showScreen('screen-role');
+});
+</script>
+</body>
+</html>
